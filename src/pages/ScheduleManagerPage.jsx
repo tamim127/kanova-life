@@ -240,8 +240,10 @@ export default function ScheduleManagerPage() {
     return (
       <div style={{ minHeight: '100vh', background: '#0b1329', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
         <div style={{ background: '#fff', borderRadius: '16px', padding: '36px', maxWidth: '420px', width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-            <span className="brand-plus">+</span>
+          <div style={{ marginBottom: '18px' }}>
+            <a href="/" style={{ display: 'inline-block', marginBottom: '12px', textDecoration: 'none' }} title="Go to Kanova Life Home">
+              <img src="/images/logo.png" alt="Kanova Life" style={{ height: '40px', width: 'auto', display: 'block' }} />
+            </a>
             <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
               Course Schedule Manager
             </h1>
@@ -308,8 +310,10 @@ export default function ScheduleManagerPage() {
     <div style={{ background: '#f1f5f9', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <div style={{ background: '#0b1329', color: '#fff', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <span className="brand-plus">+</span>
-          <span style={{ fontWeight: 800, fontSize: '1.2rem' }}>Kanova Life Schedule Manager</span>
+          <a href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} title="Go to Kanova Life Home">
+            <img src="/images/logo-light.png" alt="Kanova Life" style={{ height: '36px', width: 'auto', display: 'block' }} />
+          </a>
+          <span style={{ fontWeight: 800, fontSize: '1.2rem' }}>Schedule Manager</span>
           <span style={{ background: '#16a34a', color: '#fff', fontSize: '0.72rem', fontWeight: 700, padding: '3px 8px', borderRadius: '4px' }}>
             Protected ({session.email})
           </span>

@@ -507,8 +507,8 @@ class WixClient {
       body: JSON.stringify({
         ecomCheckout: { checkoutId: cartId },
         callbacks: {
-          postFlowUrl: `${origin}/#/book`,
-          thankYouPageUrl: `${origin}/?paymentStatus=success#/book`
+          postFlowUrl: `${origin}/book`,
+          thankYouPageUrl: `${origin}/book?paymentStatus=success`
         }
       })
     });

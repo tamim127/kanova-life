@@ -1,19 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import HomePage from './pages/HomePage';
-import CoursesPage from './pages/CoursesPage';
-import CourseDetailPage from './pages/CourseDetailPage';
-import BookingPage from './pages/BookingPage';
-import LocationsPage from './pages/LocationsPage';
-import BlogPage from './pages/BlogPage';
-import BlogDetailPage from './pages/BlogDetailPage';
-import AdminPage from './pages/AdminPage';
-import ScheduleManagerPage from './pages/ScheduleManagerPage';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import './styles.css';
 
+const HomePage = lazy(() => import('./pages/HomePage'));
+const CoursesPage = lazy(() => import('./pages/CoursesPage'));
+const CourseDetailPage = lazy(() => import('./pages/CourseDetailPage'));
+const BookingPage = lazy(() => import('./pages/BookingPage'));
+const LocationsPage = lazy(() => import('./pages/LocationsPage'));
+const BlogPage = lazy(() => import('./pages/BlogPage'));
+const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'));
+const ScheduleManagerPage = lazy(() => import('./pages/ScheduleManagerPage'));
+
 function parseRoute() {
-  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\.html$/, '').toLowerCase();
   const pathname = window.location.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '').toLowerCase();
-  const r = hash || pathname || '';
+  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\.html$/, '').toLowerCase();
+  const r = pathname || hash || '';
 
   if (!r || r === 'home' || r === 'index') return 'home';
   if (r.startsWith('courses')) return 'courses';
@@ -22,7 +22,6 @@ function parseRoute() {
   if (r.startsWith('locations')) return 'locations';
   if (r.startsWith('blog-detail')) return 'blog-detail';
   if (r.startsWith('blog')) return 'blog';
-  if (r.startsWith('admin')) return 'admin';
   if (r.startsWith('schedule-manager')) return 'schedule-manager';
   return 'home';
 }
@@ -31,12 +30,22 @@ export default function App() {
   const [route, setRoute] = useState(parseRoute);
 
   useEffect(() => {
-    // If opened directly as /book or /course-detail, sync URL to hash format
-    const initialPath = window.location.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '');
-    if (initialPath && initialPath !== 'index' && !window.location.hash) {
-      const search = window.location.search || '';
-      const target = `#/${initialPath}${search}`;
-      window.history.replaceState({}, '', target);
+    // Keep #/schedule-manager as hash route; normalize other #/ URLs to clean path URLs
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const rawHash = window.location.hash.substring(1); // e.g. /book?courseId=...
+      const [hPath, hQuery] = rawHash.split('?');
+      const cleanPath = (hPath || '/').replace(/\.html$/, '') || '/';
+      if (!cleanPath.toLowerCase().startsWith('/schedule-manager')) {
+        const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
+        const cleanUrl = `${cleanPath}${mergedQuery}`;
+        window.history.replaceState({}, '', cleanUrl);
+        setRoute(parseRoute());
+      }
+    } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/schedule-manager') {
+      window.history.replaceState({}, '', `/#/schedule-manager${window.location.search || ''}`);
+    } else if (window.location.pathname.endsWith('.html')) {
+      const cleanPath = window.location.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
+      window.history.replaceState({}, '', `${cleanPath}${window.location.search || ''}`);
     }
 
     const handlePop = () => {
@@ -51,23 +60,29 @@ export default function App() {
       const a = e.target.closest('a');
       if (!a || !a.href || a.target === '_blank' || a.hasAttribute('download')) return;
       try {
+        const rawHref = a.getAttribute('href') || '';
         const url = new URL(a.href, window.location.origin);
         if (url.origin === window.location.origin) {
+          // Allow normal in-page anchor links like #section (not #/)
+          if (rawHref.startsWith('#') && !rawHref.startsWith('#/')) return;
           e.preventDefault();
-          let target = '';
-          if (a.getAttribute('href')?.startsWith('#')) {
-            target = a.getAttribute('href');
+          let targetPath = '/';
+          let targetSearch = '';
+          if (rawHref.startsWith('#/')) {
+            const stripped = rawHref.substring(1);
+            const [p, q] = stripped.split('?');
+            targetPath = p ? (p.startsWith('/') ? p : `/${p}`) : '/';
+            targetSearch = q ? `?${q}` : '';
           } else {
             const cleanPath = url.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '');
-            const search = url.search || '';
-            if (cleanPath && cleanPath !== 'home' && cleanPath !== 'index') {
-              target = `#/${cleanPath}${search}`;
-            } else {
-              target = search ? `#/${search}` : '#/';
-            }
+            targetPath = (cleanPath && cleanPath !== 'home' && cleanPath !== 'index') ? `/${cleanPath}` : '/';
+            targetSearch = url.search || '';
           }
-          if (window.location.hash !== target) {
-            window.location.hash = target.startsWith('#') ? target.substring(1) : target;
+          const nextUrl = targetPath.toLowerCase().startsWith('/schedule-manager')
+            ? `/#${targetPath}${targetSearch}`
+            : `${targetPath}${targetSearch}`;
+          if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+            window.history.pushState({}, '', nextUrl);
           }
           setRoute(parseRoute());
           window.scrollTo(0, 0);
@@ -98,8 +113,6 @@ export default function App() {
         return <BlogPage />;
       case 'blog-detail':
         return <BlogDetailPage />;
-      case 'admin':
-        return <AdminPage />;
       case 'schedule-manager':
         return <ScheduleManagerPage />;
       case 'home':
@@ -108,5 +121,9 @@ export default function App() {
     }
   };
 
-  return renderRoute();
+  return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Loading...</div>}>
+      {renderRoute()}
+    </Suspense>
+  );
 }
