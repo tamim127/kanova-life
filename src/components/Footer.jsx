@@ -16,7 +16,23 @@ export default function Footer() {
 
   const brand = footer?.brand;
   const locations = footer?.locations;
-  const quickLinks = Array.isArray(footer?.quickLinks) ? footer.quickLinks : [];
+  const rawQuickLinks = Array.isArray(footer?.quickLinks) ? footer.quickLinks : [];
+  const hasPolicyLink = rawQuickLinks.some(
+    q => (q.linkUrl || '').toLowerCase().includes('/policy') || (q.title || '').toLowerCase() === 'policy'
+  );
+  const quickLinks = hasPolicyLink
+    ? rawQuickLinks
+    : [...rawQuickLinks, { id: 'ql-policy', title: 'Policy', linkUrl: '/policy' }];
+
+  const resolveCertLink = (item) => {
+    if (item?.linkUrl) return item.linkUrl;
+    const t = (item?.title || '').toLowerCase();
+    if (t.includes('standard') || t.includes('intermediate')) return '/course-detail?course=c-ifa-blended';
+    if (t.includes('emergency') || t.includes('basic first aid')) return '/course-detail?course=c-bfa-blended';
+    if (t.includes('cpr/aed') || t.includes('cpr')) return '/course-detail?course=c-cpr-blended';
+    if (t.includes('basic life support') || t.includes('bls')) return '/course-detail?course=c-bls-hcp';
+    return '/courses';
+  };
   const certifications = Array.isArray(footer?.certifications) ? footer.certifications : [];
 
   return (
@@ -59,20 +75,13 @@ export default function Footer() {
 
         <div>
           <h4>{footer?.certificationsHeading || 'Certifications'}</h4>
-          {certifications.map((item, idx) => (
-            <p
-              key={item.id || idx}
-              style={idx < certifications.length - 1 ? { marginBottom: '8px' } : undefined}
-            >
-              {item.linkUrl ? (
-                <a href={item.linkUrl} style={{ color: 'inherit', textDecoration: 'none' }}>
-                  {item.title}
-                </a>
-              ) : (
-                item.title
-              )}
-            </p>
-          ))}
+          <ul className="footer-links">
+            {certifications.map((item, idx) => (
+              <li key={item.id || idx}>
+                <a href={resolveCertLink(item)}>{item.title}</a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
       {footer?.copyright && (

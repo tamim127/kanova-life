@@ -8,6 +8,7 @@ const BookingPage = lazy(() => import('./pages/BookingPage'));
 const LocationsPage = lazy(() => import('./pages/LocationsPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'));
+const PolicyPage = lazy(() => import('./pages/PolicyPage'));
 const ScheduleManagerPage = lazy(() => import('./pages/ScheduleManagerPage'));
 
 function parseRoute() {
@@ -22,6 +23,7 @@ function parseRoute() {
   if (r.startsWith('locations')) return 'locations';
   if (r.startsWith('blog-detail')) return 'blog-detail';
   if (r.startsWith('blog')) return 'blog';
+  if (r.startsWith('policy')) return 'policy';
   if (r.startsWith('schedule-manager')) return 'schedule-manager';
   return 'home';
 }
@@ -113,6 +115,8 @@ export default function App() {
         return <BlogPage />;
       case 'blog-detail':
         return <BlogDetailPage />;
+      case 'policy':
+        return <PolicyPage />;
       case 'schedule-manager':
         return <ScheduleManagerPage />;
       case 'home':

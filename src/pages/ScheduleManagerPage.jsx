@@ -13,6 +13,46 @@ function formatDisplayDate(dateKey) {
   });
 }
 
+function countBookedForSession(bookingsList, course, displayDate) {
+  const now = Date.now();
+  return bookingsList.filter(b => {
+    const st = (b.status || '').toLowerCase().trim();
+    const pst = (b.paymentStatus || '').toLowerCase().trim();
+    if (st === 'cancelled') return false;
+    const isConfirmed = st === 'confirmed' || pst === 'paid' || pst === 'completed';
+    if (!isConfirmed) {
+      const createdMs = Date.parse(b.createdAt || b._createdDate?.$date || b._createdDate || '');
+      if (!createdMs || (now - createdMs) > 20 * 60 * 1000) return false;
+    }
+    return (b.sessionDate || '').trim().toLowerCase() === (displayDate || '').trim().toLowerCase() &&
+      (String(b.courseId || '').toLowerCase() === String(course?._id || course?.id || '').toLowerCase() ||
+       (b.courseTitle || '').trim().toLowerCase() === (course?.title || '').trim().toLowerCase());
+  }).length;
+}
+
+function downloadExcelCsv(filename, headers, rows) {
+  const escapeCell = (val) => {
+    const str = String(val ?? '');
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+  const csvLines = [
+    headers.map(escapeCell).join(','),
+    ...rows.map(row => row.map(escapeCell).join(','))
+  ];
+  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export default function ScheduleManagerPage() {
   const [session, setSession] = useState(() => wixClient.getMemberSession());
   const [loginEmail, setLoginEmail] = useState('');
@@ -461,9 +501,43 @@ export default function ScheduleManagerPage() {
             </div>
 
             <div className="booking-card">
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '14px' }}>
-                Scheduled Dates for: {selectedCourse?.title}
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
+                  Scheduled Dates for: {selectedCourse?.title}
+                </h3>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={courseSchedules.length === 0}
+                  onClick={() => {
+                    const slug = (selectedCourse?.slug || selectedCourse?.title || 'course')
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-|-$/g, '');
+                    const rows = courseSchedules.map(item => {
+                      const cap = Number(item.maxParticipants) || 18;
+                      const booked = countBookedForSession(bookings, selectedCourse, item.displayDate);
+                      return [
+                        selectedCourse?.title || '',
+                        item.displayDate || item.dateKey,
+                        item.sessionTime || '',
+                        item.city || '',
+                        item.venue || '',
+                        cap,
+                        booked,
+                        Math.max(0, cap - booked)
+                      ];
+                    });
+                    downloadExcelCsv(
+                      `scheduled-dates-${slug}.csv`,
+                      ['Course', 'Date', 'Time', 'City', 'Venue', 'Capacity', 'Booked', 'Seats Left'],
+                      rows
+                    );
+                  }}
+                >
+                  📥 Download Excel
+                </button>
+              </div>
               {courseSchedules.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No dates scheduled in <code>{wixClient.getCourseCollectionId(selectedCourse)}</code> yet.</p>
               ) : (
@@ -482,20 +556,7 @@ export default function ScheduleManagerPage() {
                     </thead>
                     <tbody>
                       {courseSchedules.map(item => {
-                        const now = Date.now();
-                        const bookedCount = bookings.filter(b => {
-                          const st = (b.status || '').toLowerCase().trim();
-                          const pst = (b.paymentStatus || '').toLowerCase().trim();
-                          if (st === 'cancelled') return false;
-                          const isConfirmed = st === 'confirmed' || pst === 'paid' || pst === 'completed';
-                          if (!isConfirmed) {
-                            const createdMs = Date.parse(b.createdAt || b._createdDate?.$date || b._createdDate || '');
-                            if (!createdMs || (now - createdMs) > 20 * 60 * 1000) return false;
-                          }
-                          return (b.sessionDate || '').trim().toLowerCase() === (item.displayDate || '').trim().toLowerCase() &&
-                            (String(b.courseId || '').toLowerCase() === String(selectedCourse?._id || selectedCourse?.id || '').toLowerCase() ||
-                             (b.courseTitle || '').trim().toLowerCase() === (selectedCourse?.title || '').trim().toLowerCase());
-                        }).length;
+                        const bookedCount = countBookedForSession(bookings, selectedCourse, item.displayDate);
                         return (
                           <tr key={item.id}>
                             <td style={{ fontWeight: 700 }}>{item.displayDate || item.dateKey}</td>
@@ -523,9 +584,34 @@ export default function ScheduleManagerPage() {
             </div>
 
             <div className="booking-card">
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '14px' }}>
-                All Locked Dates Across All Courses ({scheduledDates.length})
-              </h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
+                  All Locked Dates Across All Courses ({scheduledDates.length})
+                </h3>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={scheduledDates.length === 0}
+                  onClick={() => {
+                    const rows = scheduledDates.map(d => [
+                      d.displayDate || d.dateKey || '',
+                      d.dateKey || '',
+                      d.sessionTime || '',
+                      d.courseTitle || '',
+                      d.city || '',
+                      d.venue || '',
+                      d.maxParticipants || 18
+                    ]);
+                    downloadExcelCsv(
+                      'all-locked-dates.csv',
+                      ['Date', 'Date Key', 'Time', 'Course', 'City', 'Venue', 'Max Seats'],
+                      rows
+                    );
+                  }}
+                >
+                  📥 Download Excel
+                </button>
+              </div>
               <div className="table-responsive">
                 <table className="table">
                   <thead>

@@ -150,15 +150,25 @@ class WixClient {
           return data.dataItems.map(item => {
             const d = item.data || {};
             const rawImg = d.image || d.imageUrl;
-            const isRecert = ((d.title || d.name || '').toLowerCase().includes('recert')) ||
+            const rawTitle = d.title || d.name || '';
+            const isRecert = (rawTitle.toLowerCase().includes('recert')) ||
                              ((item.id || '').toLowerCase().includes('recert'));
+            const isBlended = (rawTitle.toLowerCase().includes('blended')) ||
+                              ((d.format || '').toLowerCase().includes('blended')) ||
+                              ((item.id || '').toLowerCase().includes('blended'));
             const defaultPrereq = isRecert
               ? 'Must hold a current, unexpired Canadian Red Cross certification on the date of training.'
               : 'None.';
+            const defaultOnlineHours = d.onlineHours || (isBlended
+              ? (rawTitle.toLowerCase().includes('cpr') && !rawTitle.toLowerCase().includes('first aid') ? '2-4 hours' : '4-8 hours')
+              : '0 hours (In-Person Only)');
+            const defaultInPersonHours = d.inPersonHours || (d.duration || (isBlended ? '8 hours (In-Class)' : 'Full Day'));
             return {
               id: item.id,
               _id: item.id,
               ...d,
+              onlineHours: defaultOnlineHours,
+              inPersonHours: defaultInPersonHours,
               prerequisites: d.prerequisites || defaultPrereq,
               image: d.image,
               imageUrl: this.resolveImageUrl(rawImg, '/images/course-1.jpg')
@@ -827,14 +837,15 @@ class WixClient {
         { id: 'ql-1', title: 'Home', linkUrl: '/', order: 1 },
         { id: 'ql-2', title: 'All Courses', linkUrl: '/courses', order: 2 },
         { id: 'ql-3', title: 'Training Locations', linkUrl: '/locations', order: 3 },
-        { id: 'ql-4', title: 'First Aid Blog', linkUrl: '/blog', order: 4 }
+        { id: 'ql-4', title: 'First Aid Blog', linkUrl: '/blog', order: 4 },
+        { id: 'ql-5', title: 'Policy', linkUrl: '/policy', order: 5 }
       ],
       certificationsHeading: 'Certifications',
       certifications: [
-        { id: 'cert-1', title: 'Standard First Aid (WSIB)', linkUrl: '', order: 1 },
-        { id: 'cert-2', title: 'Emergency First Aid', linkUrl: '', order: 2 },
-        { id: 'cert-3', title: 'CPR/AED Level C', linkUrl: '', order: 3 },
-        { id: 'cert-4', title: 'Basic Life Support (BLS)', linkUrl: '', order: 4 }
+        { id: 'cert-1', title: 'Standard First Aid (Intermediate First Aid)', linkUrl: '/course-detail?course=c-ifa-blended', order: 1 },
+        { id: 'cert-2', title: 'Emergency First Aid (Basic First Aid)', linkUrl: '/course-detail?course=c-bfa-blended', order: 2 },
+        { id: 'cert-3', title: 'CPR/AED Level C', linkUrl: '/course-detail?course=c-cpr-blended', order: 3 },
+        { id: 'cert-4', title: 'Basic Life Support (BLS)', linkUrl: '/course-detail?course=c-bls-hcp', order: 4 }
       ],
       copyright: '© 2026 Kanova Life Safety & Training. Canadian Red Cross Training Partner.'
     };
@@ -931,6 +942,32 @@ class WixClient {
         hero: {
           title: "First Aid & Safety Insights",
           subtitle: "Practical guides and training updates from Canadian Red Cross certified instructors."
+        }
+      };
+    }
+
+    if (pageKey === 'policy') {
+      return {
+        hero: {
+          eyebrow: "TRAINING POLICIES & TERMS",
+          title: "Kanova Life Course Policies",
+          subtitle: "Important information regarding registration, rescheduling, online course completion, attendance, and refunds."
+        },
+        refund: {
+          title: "No Refund Policy",
+          description: "Kanova Life maintains a strict no-refund policy, as significant preparation goes into planning each training session, reserving venues, and scheduling certified instructors. Once a booking is confirmed, course fees are non-refundable."
+        },
+        rescheduling: {
+          title: "Rescheduling & Course Credit Policy (48 Hours Notice)",
+          description: "If you need to change your training date, please contact us by email or phone at least 48 hours prior to your scheduled in-person session. With 48+ hours advance notice, we will be happy to reschedule you to another upcoming date or hold a course credit for you. Requests made within 48 hours of the session or no-shows are subject to a rebooking fee."
+        },
+        onlineCompletion: {
+          title: "Blended Learning & Online Course Requirement",
+          description: "For all Blended courses (such as Standard First Aid Blended, Emergency First Aid Blended, and CPR/AED Level C Blended), the self-paced online learning module must be 100% completed before attending your in-person classroom session. Participants who arrive without completing the online portion will not be permitted to join the classroom training and will need to reschedule."
+        },
+        attendance: {
+          title: "Attendance, Certification & Privacy",
+          description: "To receive your Canadian Red Cross certification (valid for 3 years for First Aid/CPR or 1 year for BLS), participants must achieve 100% attendance, demonstrate all required practical skills, and score at least 75% on the written evaluation. Personal registration information is used solely for course administration and Canadian Red Cross certification issuance."
         }
       };
     }
@@ -1110,103 +1147,113 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
 
   getDefaultCourses() {
     return [
-      // 1. Intermediate First Aid Courses
+      // 1. Standard First Aid Courses (Intermediate First Aid)
       {
         id: "c-ifa-blended",
         aliasId: "c2",
         categoryId: "cat-intermediate",
-        category: "Intermediate First Aid Courses",
-        categoryNote: "Formerly called Standard First Aid, but now officially renamed Intermediate First Aid by the Canadian Red Cross",
-        title: "Intermediate First Aid CPR/AED Level C (Blended)",
-        name: "Intermediate First Aid CPR/AED Level C (Blended)",
+        category: "Standard First Aid Courses (Intermediate First Aid)",
+        categoryNote: "Standard First Aid — officially designated Intermediate First Aid by the Canadian Red Cross",
+        title: "Standard First Aid CPR/AED Level C Blended (Intermediate First Aid)",
+        name: "Standard First Aid CPR/AED Level C Blended (Intermediate First Aid)",
         slug: "intermediate-first-aid-cpr-aed-level-c-blended",
         price: 145,
         imageUrl: "/images/course-2.jpg",
-        duration: "Blended (Online + 1 Day In-Class)",
+        duration: "16 hours (8 online & 8 in-class)",
+        onlineHours: "4-8 hours",
+        inPersonHours: "8 hours (1 Day)",
         format: "Blended (Online + In-Class)",
         certification: "3-Year WSIB Recognized",
         badge: "Blended",
         isComingSoon: false,
         prerequisites: "None.",
-        description: "Comprehensive Canadian Red Cross Intermediate First Aid training combining self-paced online theory and hands-on skills."
+        description: "Comprehensive Canadian Red Cross Standard First Aid (Intermediate First Aid) training combining self-paced online theory and hands-on in-person skills."
       },
       {
         id: "c-ifa-recert",
         aliasId: "c1",
         categoryId: "cat-intermediate",
-        category: "Intermediate First Aid Courses",
-        categoryNote: "Formerly called Standard First Aid, but now officially renamed Intermediate First Aid by the Canadian Red Cross",
-        title: "Intermediate First Aid CPR/AED Level C Recertification",
-        name: "Intermediate First Aid CPR/AED Level C Recertification",
+        category: "Standard First Aid Courses (Intermediate First Aid)",
+        categoryNote: "Standard First Aid — officially designated Intermediate First Aid by the Canadian Red Cross",
+        title: "Standard (Intermediate) First Aid CPR/AED Level C Recertification",
+        name: "Standard (Intermediate) First Aid CPR/AED Level C Recertification",
         slug: "intermediate-first-aid-cpr-aed-level-c-recertification",
         price: 110,
         imageUrl: "/images/course-1.jpg",
         duration: "1 Day (6-8 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "6-8 hours (1 Day)",
         format: "In-Person Classroom",
         certification: "3-Year WSIB Recognized",
         badge: "Recertification",
         isComingSoon: false,
-        prerequisites: "Must hold a current, unexpired Canadian Red Cross Intermediate First Aid (or Standard First Aid) CPR/AED Level C certificate on the date of training.",
-        description: "Canadian Red Cross Intermediate First Aid Recertification course for individuals renewing valid credentials."
+        prerequisites: "Must hold a current, unexpired Canadian Red Cross Standard First Aid (Intermediate First Aid) CPR/AED Level C certificate on the date of training.",
+        description: "Canadian Red Cross Standard First Aid (Intermediate First Aid) Recertification course for individuals renewing valid credentials."
       },
       {
         id: "c-ifa-2day",
         aliasId: "c3",
         categoryId: "cat-intermediate",
-        category: "Intermediate First Aid Courses",
-        categoryNote: "Formerly called Standard First Aid, but now officially renamed Intermediate First Aid by the Canadian Red Cross",
-        title: "Intermediate First Aid CPR/AED Level C (2-Day In-Person)",
-        name: "Intermediate First Aid CPR/AED Level C (2-Day In-Person)",
+        category: "Standard First Aid Courses (Intermediate First Aid)",
+        categoryNote: "Standard First Aid — officially designated Intermediate First Aid by the Canadian Red Cross",
+        title: "Standard First Aid CPR/AED Level C (2 Day) (Intermediate First Aid)",
+        name: "Standard First Aid CPR/AED Level C (2 Day) (Intermediate First Aid)",
         slug: "intermediate-first-aid-cpr-aed-level-c-2-day",
         price: 165,
         imageUrl: "/images/course-3.jpg",
         duration: "2 Days (14-16 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "14-16 hours (2 Days)",
         format: "In-Person Classroom",
         certification: "3-Year WSIB Recognized",
         badge: "2-Day In-Person",
         isComingSoon: false,
         prerequisites: "None.",
-        description: "Comprehensive two-day Canadian Red Cross certification covering first aid, CPR/AED protocols, and workplace emergency response."
+        description: "Comprehensive two-day Canadian Red Cross Standard First Aid (Intermediate First Aid) certification covering first aid, CPR/AED protocols, and workplace emergency response."
       },
 
-      // 2. Basic First Aid Courses
+      // 2. Emergency First Aid Courses (Basic First Aid)
       {
         id: "c-bfa-blended",
         aliasId: "c5",
         categoryId: "cat-basic",
-        category: "Basic First Aid Courses",
-        categoryNote: "Formerly called Emergency First Aid, but now officially renamed Basic First Aid Courses by Canadian Red Cross",
-        title: "Basic First Aid CPR/AED Level C (Blended)",
-        name: "Basic First Aid CPR/AED Level C (Blended)",
+        category: "Emergency First Aid Courses (Basic First Aid)",
+        categoryNote: "Emergency First Aid — officially designated Basic First Aid by the Canadian Red Cross",
+        title: "Emergency First Aid CPR/AED Level C Blended (Basic First Aid)",
+        name: "Emergency First Aid CPR/AED Level C Blended (Basic First Aid)",
         slug: "basic-first-aid-cpr-aed-level-c-blended",
         price: 105,
         imageUrl: "/images/course-5.jpg",
-        duration: "Blended (Online + Half Day In-Class)",
+        duration: "8 hours (4 online & 4 in-class)",
+        onlineHours: "4-6 hours",
+        inPersonHours: "4 hours (Half Day)",
         format: "Blended (Online + In-Class)",
         certification: "3-Year WSIB Recognized",
         badge: "Blended",
         isComingSoon: false,
         prerequisites: "None.",
-        description: "Flexible basic first aid and CPR Level C training with online modules and an in-person practical skills session."
+        description: "Flexible Emergency First Aid (Basic First Aid) and CPR Level C training with online modules and an in-person practical skills session."
       },
       {
         id: "c-bfa-1day",
         aliasId: "c4",
         categoryId: "cat-basic",
-        category: "Basic First Aid Courses",
-        categoryNote: "Formerly called Emergency First Aid, but now officially renamed Basic First Aid Courses by Canadian Red Cross",
-        title: "Basic First Aid CPR/AED Level C (1-Day In-Person)",
-        name: "Basic First Aid CPR/AED Level C (1-Day In-Person)",
+        category: "Emergency First Aid Courses (Basic First Aid)",
+        categoryNote: "Emergency First Aid — officially designated Basic First Aid by the Canadian Red Cross",
+        title: "Emergency (Basic) First Aid CPR/AED Level C (Full Day)",
+        name: "Emergency (Basic) First Aid CPR/AED Level C (Full Day)",
         slug: "basic-first-aid-cpr-aed-level-c-1-day",
         price: 115,
         imageUrl: "/images/course-4.jpg",
         duration: "1 Day (6.5-8 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "6.5-8 hours (1 Day)",
         format: "In-Person Classroom",
         certification: "3-Year WSIB Recognized",
         badge: "1-Day In-Person",
         isComingSoon: false,
         prerequisites: "None.",
-        description: "Practical one-day course covering essential life-saving first aid skills and CPR/AED for workplace compliance."
+        description: "Practical one-day Emergency First Aid (Basic First Aid) course covering essential life-saving first aid skills and CPR/AED for workplace compliance."
       },
 
       // 3. CPR Courses
@@ -1215,12 +1262,14 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         categoryId: "cat-cpr",
         category: "CPR Courses",
         categoryNote: "",
-        title: "CPR/AED Level C (Blended)",
-        name: "CPR/AED Level C (Blended)",
+        title: "CPR/AED Level C Blended",
+        name: "CPR/AED Level C Blended",
         slug: "cpr-aed-level-c-blended",
         price: 75,
         imageUrl: "/images/course-1.jpg",
         duration: "Online Theory + 2 hrs In-Class",
+        onlineHours: "2-4 hours",
+        inPersonHours: "2 hours (In-Class)",
         format: "Blended (Online + In-Class)",
         certification: "3-Year WSIB Recognized",
         badge: "Blended",
@@ -1239,6 +1288,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 60,
         imageUrl: "/images/course-2.jpg",
         duration: "Half Day (4 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "4 hours (Half Day)",
         format: "In-Person Classroom",
         certification: "3-Year WSIB Recognized",
         badge: "Recertification",
@@ -1260,6 +1311,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 85,
         imageUrl: "/images/course-3.jpg",
         duration: "4-5 hrs In-Person",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "4-5 hours (In-Person)",
         format: "Healthcare Professional",
         certification: "1-Year Certification",
         badge: "Coming Soon",
@@ -1278,6 +1331,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 65,
         imageUrl: "/images/course-4.jpg",
         duration: "2-3 hrs In-Person",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "2-3 hours (In-Person)",
         format: "Healthcare Professional",
         certification: "1-Year Recertification",
         badge: "Coming Soon",
@@ -1292,12 +1347,14 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         categoryId: "cat-marine",
         category: "Marine First Aid Courses",
         categoryNote: "",
-        title: "Marine Basic First Aid CPR/AED Level C (2-Day)",
-        name: "Marine Basic First Aid CPR/AED Level C (2-Day)",
+        title: "Marine Basic First Aid CPR/AED Level C (2 Day)",
+        name: "Marine Basic First Aid CPR/AED Level C (2 Day)",
         slug: "marine-basic-first-aid-cpr-aed-level-c-2-day",
         price: 185,
         imageUrl: "/images/course-7.jpg",
         duration: "2 Days (16 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "16 hours (2 Days)",
         format: "In-Person Maritime",
         certification: "Transport Canada Approved",
         badge: "2-Day Maritime",
@@ -1313,12 +1370,14 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         category: "Mask Fit Testing (coming soon)",
         categoryNote: "Qualitative N95 & Respirator Fit Testing",
         isComingSoon: true,
-        title: "N95 Mask Fit Testing (Qualitative)",
-        name: "N95 Mask Fit Testing (Qualitative)",
+        title: "Mask Fit Testing - N95",
+        name: "Mask Fit Testing - N95",
         slug: "n95-mask-fit-testing-qualitative",
         price: 50,
         imageUrl: "/images/course-5.jpg",
         duration: "20-30 mins",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "20-30 mins (In-Person)",
         format: "Qualitative Fit Test",
         certification: "CSA Standard Z94.4",
         badge: "Coming Soon",
@@ -1337,6 +1396,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 60,
         imageUrl: "/images/course-6.jpg",
         duration: "30 mins",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "30 mins (In-Person)",
         format: "Qualitative Fit Test",
         certification: "CSA Standard Z94.4",
         badge: "Coming Soon",
@@ -1355,6 +1416,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 70,
         imageUrl: "/images/course-7.jpg",
         duration: "30-45 mins",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "30-45 mins (In-Person)",
         format: "Qualitative Fit Test",
         certification: "CSA Standard Z94.4",
         badge: "Coming Soon",
@@ -1375,6 +1438,8 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
         price: 155,
         imageUrl: "/images/course-6.jpg",
         duration: "2 Days (14-16 hrs)",
+        onlineHours: "0 hours (In-Person Only)",
+        inPersonHours: "14-16 hours (2 Days)",
         format: "In-Person Classroom",
         certification: "3-Year WSIB & Child Care Recognized",
         badge: "2-Day Child Care",

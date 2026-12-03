@@ -53,6 +53,9 @@ export default function CourseDetailPage() {
   const duration = course.duration || 'Full Day';
   const format = course.format || 'In-Person Classroom';
   const certification = course.certification || 'WSIB Recognized';
+  const isBlendedCourse = ((title || '').toLowerCase().includes('blended')) || ((format || '').toLowerCase().includes('blended'));
+  const onlineHours = course.onlineHours || (isBlendedCourse ? '4-8 hours' : '0 hours (In-Person Only)');
+  const inPersonHours = course.inPersonHours || duration;
   const bookingCourseId = course.id || course.slug || 'c-ifa-blended';
 
   const isRecertification = ((title || '').toLowerCase().includes('recert')) ||
@@ -164,10 +167,40 @@ export default function CourseDetailPage() {
                   {course.description || 'Comprehensive Canadian Red Cross First Aid & CPR training meets all Ontario WSIB workplace regulations.'}
                 </p>
 
-                <div className="detail-meta" style={{ display: 'flex', gap: '12px 24px', marginBottom: '28px', fontSize: '0.92rem', color: '#475569', flexWrap: 'wrap' }}>
+                <div className="detail-meta" style={{ display: 'flex', gap: '12px 24px', marginBottom: '20px', fontSize: '0.92rem', color: '#475569', flexWrap: 'wrap' }}>
                   <div>⏱️ <strong>{duration}</strong></div>
                   <div>📋 <strong>{format}</strong></div>
                   <div>🛡️ <strong>{certification}</strong></div>
+                </div>
+
+                {/* Online & In-Person Learning Hours Breakdown */}
+                <div style={{ background: '#f8fafc', border: '1px solid var(--border)', borderRadius: '12px', padding: '16px 18px', marginBottom: '24px' }}>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px' }}>
+                    Training Hours Breakdown
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+                    <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px 14px' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        💻 Online Learning
+                      </div>
+                      <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--secondary)' }}>
+                        {onlineHours}
+                      </div>
+                    </div>
+                    <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px 14px' }}>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        🏫 In-Person Learning
+                      </div>
+                      <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--secondary)' }}>
+                        {inPersonHours}
+                      </div>
+                    </div>
+                  </div>
+                  {isBlendedCourse && (
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '10px', marginBottom: 0, lineHeight: 1.5 }}>
+                      Note: The self-paced online learning module must be completed prior to attending your in-person classroom training.
+                    </p>
+                  )}
                 </div>
 
                 <div className="course-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '24px', paddingTop: '20px', borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
