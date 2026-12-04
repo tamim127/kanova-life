@@ -27,10 +27,10 @@ export default function Footer() {
   const resolveCertLink = (item) => {
     if (item?.linkUrl) return item.linkUrl;
     const t = (item?.title || '').toLowerCase();
-    if (t.includes('standard') || t.includes('intermediate')) return '/course-detail?course=c-ifa-blended';
-    if (t.includes('emergency') || t.includes('basic first aid')) return '/course-detail?course=c-bfa-blended';
-    if (t.includes('cpr/aed') || t.includes('cpr')) return '/course-detail?course=c-cpr-blended';
-    if (t.includes('basic life support') || t.includes('bls')) return '/course-detail?course=c-bls-hcp';
+    if (t.includes('standard') || t.includes('intermediate')) return '/course-detail?course=intermediate-first-aid-cpr-aed-level-c-blended';
+    if (t.includes('emergency') || t.includes('basic first aid')) return '/course-detail?course=basic-first-aid-cpr-aed-level-c-blended';
+    if (t.includes('cpr/aed') || t.includes('cpr')) return '/course-detail?course=cpr-aed-level-c-blended';
+    if (t.includes('basic life support') || t.includes('bls')) return '/course-detail?course=basic-life-support-cpr-hcp';
     return '/courses';
   };
   const certifications = Array.isArray(footer?.certifications) ? footer.certifications : [];

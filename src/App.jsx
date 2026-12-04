@@ -30,6 +30,12 @@ function parseRoute() {
 
 export default function App() {
   const [route, setRoute] = useState(parseRoute);
+  const [routeKey, setRouteKey] = useState(() => `${window.location.pathname}${window.location.search}${window.location.hash}`);
+
+  const syncRoute = () => {
+    setRoute(parseRoute());
+    setRouteKey(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  };
 
   useEffect(() => {
     // Keep #/schedule-manager as hash route; normalize other #/ URLs to clean path URLs
@@ -41,7 +47,7 @@ export default function App() {
         const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
         const cleanUrl = `${cleanPath}${mergedQuery}`;
         window.history.replaceState({}, '', cleanUrl);
-        setRoute(parseRoute());
+        syncRoute();
       }
     } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/schedule-manager') {
       window.history.replaceState({}, '', `/#/schedule-manager${window.location.search || ''}`);
@@ -51,7 +57,7 @@ export default function App() {
     }
 
     const handlePop = () => {
-      setRoute(parseRoute());
+      syncRoute();
       window.scrollTo(0, 0);
     };
 
@@ -86,7 +92,7 @@ export default function App() {
           if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
             window.history.pushState({}, '', nextUrl);
           }
-          setRoute(parseRoute());
+          syncRoute();
           window.scrollTo(0, 0);
         }
       } catch (err) {}
@@ -106,15 +112,15 @@ export default function App() {
       case 'courses':
         return <CoursesPage />;
       case 'course-detail':
-        return <CourseDetailPage />;
+        return <CourseDetailPage key={routeKey} />;
       case 'book':
-        return <BookingPage />;
+        return <BookingPage key={routeKey} />;
       case 'locations':
         return <LocationsPage />;
       case 'blog':
         return <BlogPage />;
       case 'blog-detail':
-        return <BlogDetailPage />;
+        return <BlogDetailPage key={routeKey} />;
       case 'policy':
         return <PolicyPage />;
       case 'schedule-manager':

@@ -842,10 +842,10 @@ class WixClient {
       ],
       certificationsHeading: 'Certifications',
       certifications: [
-        { id: 'cert-1', title: 'Standard First Aid (Intermediate First Aid)', linkUrl: '/course-detail?course=c-ifa-blended', order: 1 },
-        { id: 'cert-2', title: 'Emergency First Aid (Basic First Aid)', linkUrl: '/course-detail?course=c-bfa-blended', order: 2 },
-        { id: 'cert-3', title: 'CPR/AED Level C', linkUrl: '/course-detail?course=c-cpr-blended', order: 3 },
-        { id: 'cert-4', title: 'Basic Life Support (BLS)', linkUrl: '/course-detail?course=c-bls-hcp', order: 4 }
+        { id: 'cert-1', title: 'Standard First Aid (Intermediate First Aid)', linkUrl: '/course-detail?course=intermediate-first-aid-cpr-aed-level-c-blended', order: 1 },
+        { id: 'cert-2', title: 'Emergency First Aid (Basic First Aid)', linkUrl: '/course-detail?course=basic-first-aid-cpr-aed-level-c-blended', order: 2 },
+        { id: 'cert-3', title: 'CPR/AED Level C', linkUrl: '/course-detail?course=cpr-aed-level-c-blended', order: 3 },
+        { id: 'cert-4', title: 'Basic Life Support (BLS)', linkUrl: '/course-detail?course=basic-life-support-cpr-hcp', order: 4 }
       ],
       copyright: '© 2026 Kanova Life Safety & Training. Canadian Red Cross Training Partner.'
     };

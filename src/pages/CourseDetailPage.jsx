@@ -203,6 +203,16 @@ export default function CourseDetailPage() {
                   )}
                 </div>
 
+                {/* Prerequisites Box */}
+                <div style={{ marginBottom: '24px', padding: '16px 20px', background: '#f8fafc', borderRadius: '12px', borderLeft: '4px solid var(--primary)' }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--secondary)', marginBottom: '6px' }}>
+                    📋 Prerequisites
+                  </h3>
+                  <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.5 }}>
+                    {displayPrerequisites}
+                  </p>
+                </div>
+
                 <div className="course-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '24px', paddingTop: '20px', borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>COURSE FEE</div>
@@ -262,15 +272,6 @@ export default function CourseDetailPage() {
                     </li>
                   ))}
                 </ul>
-
-                <div style={{ marginTop: '28px', padding: '16px 20px', background: '#f8fafc', borderRadius: '12px', borderLeft: '4px solid var(--primary)' }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--secondary)', marginBottom: '6px' }}>
-                    📋 Prerequisites
-                  </h3>
-                  <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.5 }}>
-                    {displayPrerequisites}
-                  </p>
-                </div>
               </div>
 
               <div>
