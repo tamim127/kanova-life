@@ -117,7 +117,7 @@ class WixClient {
     });
   }
 
-  resolveImageUrl(img, fallback = '/images/course-1.jpg') {
+  resolveImageUrl(img, fallback = 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png') {
     if (!img) return fallback;
     if (typeof img === 'string') {
       if (img.startsWith('http://') || img.startsWith('https://')) return img;
@@ -171,7 +171,7 @@ class WixClient {
               inPersonHours: defaultInPersonHours,
               prerequisites: d.prerequisites || defaultPrereq,
               image: d.image,
-              imageUrl: this.resolveImageUrl(rawImg, '/images/course-1.jpg')
+              imageUrl: this.resolveImageUrl(rawImg, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png')
             };
           });
         }
@@ -898,7 +898,7 @@ class WixClient {
           eyebrow: "ABOUT KANOVA LIFE",
           title: "Canadian Red Cross Training Partner in Thunder Bay",
           description: "Kanova Life provides Canadian Red Cross First Aid, CPR/AED and Basic Life Support training across Northern Ontario. Whether you need certification for your workplace, school program, or personal confidence, our experienced instructors deliver practical, hands-on courses in an engaging and supportive environment.",
-          imageUrl: "https://static.wixstatic.com/media/2c3d7b_39839bc5388e4600b74859f9a2c7f3a1~mv2.jpg",
+          imageUrl: "https://static.wixstatic.com/media/81bfa3_04338ddf5dab4ceaa0984db581877d69~mv2.png",
           buttonText: "Browse Upcoming Sessions →",
           buttonLink: "/courses",
           points: "✓ WSIB-compliant workplace first aid training\n✓ Interactive, hands-on classroom practice with manikins & AED trainers\n✓ Serving Thunder Bay, Nipigon, Terrace Bay and surrounding areas"

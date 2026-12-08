@@ -991,10 +991,28 @@ a { color: inherit; text-decoration: none; }
   html, body {
     overflow-x: hidden;
     width: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .container {
     padding: 0 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+  }
+
+  .about-photo {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
   }
 
   /* Responsive Navbar */
@@ -1328,14 +1346,22 @@ a { color: inherit; text-decoration: none; }
 
   /* Footer */
   .footer {
-    padding: 44px 0 28px;
+    padding: 40px 0 28px;
   }
   .footer-grid {
     grid-template-columns: 1fr !important;
-    gap: 32px !important;
+    gap: 28px !important;
+  }
+  .footer-links {
+    gap: 6px;
+  }
+  .footer-links a {
+    display: inline-block;
+    padding: 5px 0;
+    font-size: 0.95rem;
   }
   .footer-bottom {
-    padding-top: 24px;
+    padding-top: 20px;
     font-size: 0.82rem;
   }
 }
@@ -1344,7 +1370,16 @@ a { color: inherit; text-decoration: none; }
   .highlights-grid.detail-highlights-grid,
   .highlights-grid.home-highlights-grid {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 16px;
+  }
+  .home-highlight-img-wrap,
+  .detail-highlight-img-wrap {
+    aspect-ratio: auto;
+    height: 140px;
+    padding: 14px;
+  }
+  .highlight-body {
+    padding: 16px 18px;
   }
 }
 
@@ -1387,15 +1422,24 @@ a { color: inherit; text-decoration: none; }
   /* Course & Highlight Grids */
   .course-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
+  }
+  .course-img-wrapper {
+    aspect-ratio: 16 / 10;
   }
   .course-name {
     min-height: auto;
-    font-size: 0.98rem;
+    font-size: 1rem;
     margin-bottom: 12px;
+    line-height: 1.35;
   }
   .course-body {
     padding: 16px;
+  }
+  .course-footer .btn,
+  .policy-cta-card .btn {
+    width: 100%;
+    text-align: center;
   }
 
   /* Venue Grid on Locations Page */

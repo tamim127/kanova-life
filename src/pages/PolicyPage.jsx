@@ -70,7 +70,7 @@ export default function PolicyPage() {
                   </div>
                 ))}
 
-                <div className="booking-card" style={{ background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                <div className="booking-card policy-cta-card" style={{ background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
                   <div>
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--secondary)', marginBottom: '4px' }}>
                       {cta.title || 'Questions About Rescheduling or Policies?'}

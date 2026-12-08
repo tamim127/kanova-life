@@ -48,7 +48,7 @@ export default function CourseDetailPage() {
 
   const title = course.title || course.name;
   const price = Number(course.price) || 0;
-  const img = wixClient.resolveImageUrl(course.image || course.imageUrl, '/images/course-1.jpg');
+  const img = wixClient.resolveImageUrl(course.image || course.imageUrl, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png');
   const badge = course.badge || (course.isComingSoon ? 'Coming Soon' : 'Certified');
   const duration = course.duration || 'Full Day';
   const format = course.format || 'In-Person Classroom';
@@ -178,7 +178,7 @@ export default function CourseDetailPage() {
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '12px' }}>
                     Training Hours Breakdown
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '12px' }}>
                     <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px 14px' }}>
                       <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
                         💻 Online Learning

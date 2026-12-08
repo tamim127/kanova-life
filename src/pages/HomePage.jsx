@@ -71,6 +71,11 @@ export default function HomePage() {
   const displayedFaqs = faqs.length ? faqs : wixClient.getDefaultFAQs();
   const categories = wixClient.getCategories(displayedList);
 
+  const aboutImgRaw = about.imageUrl || '';
+  const aboutImg = (!aboutImgRaw || aboutImgRaw.includes('2c3d7b_39839bc5388e4600b74859f9a2c7f3a1~mv2.jpg') || aboutImgRaw === '/images/course-1.jpg')
+    ? 'https://static.wixstatic.com/media/81bfa3_04338ddf5dab4ceaa0984db581877d69~mv2.png'
+    : aboutImgRaw;
+
   const filteredCategories = activeCategory === 'all'
     ? categories
     : categories.filter(c => c.id === activeCategory);
@@ -171,8 +176,9 @@ export default function HomePage() {
             </div>
             <div>
               <img
-                src={about.imageUrl || "https://static.wixstatic.com/media/2c3d7b_39839bc5388e4600b74859f9a2c7f3a1~mv2.jpg"}
+                src={aboutImg}
                 alt="First Aid CPR Training"
+                className="about-photo"
                 style={{ width: '100%', borderRadius: '16px', boxShadow: 'var(--shadow-lg)' }}
               />
             </div>
@@ -238,7 +244,7 @@ export default function HomePage() {
                         const title = course.title || course.name;
                         const price = Number(course.price) || 0;
                         const badge = course.badge || (course.isComingSoon ? 'Coming Soon' : 'Certified');
-                        const img = wixClient.resolveImageUrl(course.image || course.imageUrl, '/images/course-1.jpg');
+                        const img = wixClient.resolveImageUrl(course.image || course.imageUrl, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png');
                         const linkId = course.id || course.slug;
 
                         return (
