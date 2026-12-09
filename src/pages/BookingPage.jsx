@@ -27,13 +27,10 @@ const DEFAULT_SESSIONS = [
   { id: 's4', date: 'Saturday, Jan 9, 2027', time: '9:00 AM – 5:00 PM (Full Day)', seats: '18 seats left' }
 ];
 
-function countBookingsForSession(bookingsList, course, sessionDate) {
-  if (!Array.isArray(bookingsList) || !course || !sessionDate) return 0;
-  const targetDate = sessionDate.trim().toLowerCase();
-  const courseIds = [course._id, course.id, course.slug, course.aliasId]
-    .filter(Boolean)
-    .map(v => String(v).toLowerCase());
-  const courseTitle = (course.title || course.name || '').trim().toLowerCase();
+function countCombinedDailyBookings(bookingsList, sessionDate, dateKey) {
+  if (!Array.isArray(bookingsList) || (!sessionDate && !dateKey)) return 0;
+  const targetDate = (sessionDate || '').trim().toLowerCase();
+  const targetKey = (dateKey || '').trim().toLowerCase();
   const now = Date.now();
 
   return bookingsList.filter(b => {
@@ -47,10 +44,8 @@ function countBookingsForSession(bookingsList, course, sessionDate) {
       const createdMs = Date.parse(b.createdAt || b._createdDate?.$date || b._createdDate || '');
       if (!createdMs || (now - createdMs) > 20 * 60 * 1000) return false;
     }
-    if ((b.sessionDate || '').trim().toLowerCase() !== targetDate) return false;
-    const bCourseId = String(b.courseId || '').toLowerCase();
-    const bCourseTitle = (b.courseTitle || '').trim().toLowerCase();
-    return (bCourseId && courseIds.includes(bCourseId)) || (courseTitle && bCourseTitle === courseTitle);
+    const bDate = (b.sessionDate || '').trim().toLowerCase();
+    return Boolean(bDate) && ((targetDate && bDate === targetDate) || (targetKey && bDate === targetKey));
   }).length;
 }
 
@@ -156,12 +151,15 @@ export default function BookingPage() {
   const validCourseSchedules = useMemo(() => {
     if (!selectedCourse || !courseSchedules.length) return [];
     const colId = wixClient.getCourseCollectionId(selectedCourse);
+    const norm = (v) => (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
     return courseSchedules.filter(s => {
       if (s.isActive === false) return false;
-      const lock = scheduledDates.find(d => (d.dateKey || '').trim() === (s.dateKey || '').trim());
-      if (!lock) return true;
-      return (!colId || lock.courseCollectionId === colId) &&
-        (!lock.venue || lock.venue.replace(/\s+/g, ' ').trim().toLowerCase() === (s.venue || '').replace(/\s+/g, ' ').trim().toLowerCase());
+      const sameDateLocks = scheduledDates.filter(d => (d.dateKey || '').trim() === (s.dateKey || '').trim());
+      if (sameDateLocks.length === 0) return true;
+      return sameDateLocks.some(lock =>
+        (!colId || lock.courseCollectionId === colId) &&
+        (!lock.venue || norm(lock.venue) === norm(s.venue))
+      );
     });
   }, [selectedCourse, courseSchedules, scheduledDates]);
 
@@ -189,15 +187,21 @@ export default function BookingPage() {
         (s.venue || '').replace(/\s+/g, ' ').trim().toLowerCase() === (venue || '').replace(/\s+/g, ' ').trim().toLowerCase()
       );
       const source = matchingCityVenue.length > 0 ? matchingCityVenue : validCourseSchedules;
-      raw = source.map(s => ({
-        id: s.id || s.dateKey,
-        dateKey: s.dateKey,
-        date: s.displayDate || s.dateKey,
-        time: s.sessionTime || '9:00 AM – 5:00 PM (Full Day)',
-        city: s.city,
-        venue: (s.venue || '').replace(/\s+/g, ' ').trim(),
-        capacity: Number(s.maxParticipants) || MAX_SESSION_CAPACITY
-      }));
+      raw = source.map(s => {
+        const sameDateLocks = scheduledDates.filter(d => (d.dateKey || '').trim() === (s.dateKey || '').trim());
+        const dailyCap = sameDateLocks.length > 0
+          ? (Number(sameDateLocks[0].maxParticipants) || Number(s.maxParticipants) || MAX_SESSION_CAPACITY)
+          : (Number(s.maxParticipants) || MAX_SESSION_CAPACITY);
+        return {
+          id: s.id || s.dateKey,
+          dateKey: s.dateKey,
+          date: s.displayDate || s.dateKey,
+          time: s.sessionTime || '9:00 AM – 5:00 PM (Full Day)',
+          city: s.city,
+          venue: (s.venue || '').replace(/\s+/g, ' ').trim(),
+          capacity: dailyCap
+        };
+      });
     } else if (colId && selectedCourse?._id) {
       raw = [];
     } else {
@@ -206,7 +210,7 @@ export default function BookingPage() {
 
     return raw.map(s => {
       const cap = Number(s.capacity) || MAX_SESSION_CAPACITY;
-      const bookedCount = countBookingsForSession(bookings, selectedCourse, s.date);
+      const bookedCount = countCombinedDailyBookings(bookings, s.date, s.dateKey);
       const remainingSeats = Math.max(0, cap - bookedCount);
       const isFull = remainingSeats <= 0;
       return {
@@ -218,7 +222,7 @@ export default function BookingPage() {
         seats: isFull ? 'Full / Closed' : `${remainingSeats} seats left`
       };
     });
-  }, [validCourseSchedules, selectedCourse, bookings, city, venue]);
+  }, [validCourseSchedules, scheduledDates, selectedCourse, bookings, city, venue]);
 
   useEffect(() => {
     const cityKeys = Object.keys(citiesMap);
@@ -349,9 +353,9 @@ export default function BookingPage() {
     try {
       const latestBookings = await wixClient.getBookings();
       setBookings(Array.isArray(latestBookings) ? latestBookings : []);
-      const liveCount = countBookingsForSession(latestBookings, selectedCourse, selectedSession.date);
+      const liveCount = countCombinedDailyBookings(latestBookings, selectedSession.date, selectedSession.dateKey);
       if (liveCount >= sessionCap) {
-        setSubmitError(`Sorry, "${selectedSession.date}" has reached the maximum capacity of ${sessionCap} participants and is now closed. Please select another date.`);
+        setSubmitError(`Sorry, "${selectedSession.date}" has reached the combined daily maximum capacity of ${sessionCap} participants across all courses and is now closed. Please select another date.`);
         setIsSubmitting(false);
         return;
       }

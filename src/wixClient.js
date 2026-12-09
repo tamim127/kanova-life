@@ -549,23 +549,27 @@ class WixClient {
 
   async getBookings() {
     try {
-      const res = await this.fetchApi('/wix-data/v2/items/query', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataCollectionId: 'Bookings',
-          query: {
-            paging: { limit: 100 }
-          }
-        })
-      });
-      const data = await res.json();
-      if (data.dataItems) {
-        return data.dataItems.map(item => ({
-          id: item.id,
-          ...item.data
-        }));
+      const all = [];
+      let offset = 0;
+      const limit = 100;
+      while (offset < 2000) {
+        const res = await this.fetchApi('/wix-data/v2/items/query', {
+          method: 'POST',
+          body: JSON.stringify({
+            dataCollectionId: 'Bookings',
+            query: {
+              sort: [{ fieldName: '_createdDate', order: 'DESC' }],
+              paging: { limit, offset }
+            }
+          })
+        });
+        const data = await res.json();
+        const items = data?.dataItems || [];
+        all.push(...items.map(item => ({ id: item.id, ...item.data })));
+        if (items.length < limit) break;
+        offset += limit;
       }
-      return [];
+      return all;
     } catch (e) {
       console.error('Error fetching bookings:', e);
       return [];
@@ -1678,16 +1682,28 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
 
   async getScheduledDates() {
     try {
-      const res = await this.fetchApi('/wix-data/v2/items/query', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataCollectionId: 'ScheduledDates',
-          query: { sort: [{ fieldName: 'dateKey', order: 'ASC' }], paging: { limit: 100 } }
-        })
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      return (data.dataItems || []).map(item => ({ id: item.id, ...item.data }));
+      const all = [];
+      let offset = 0;
+      const limit = 100;
+      while (offset < 2000) {
+        const res = await this.fetchApi('/wix-data/v2/items/query', {
+          method: 'POST',
+          body: JSON.stringify({
+            dataCollectionId: 'ScheduledDates',
+            query: {
+              sort: [{ fieldName: 'dateKey', order: 'ASC' }],
+              paging: { limit, offset }
+            }
+          })
+        });
+        if (!res.ok) break;
+        const data = await res.json();
+        const items = data?.dataItems || [];
+        all.push(...items.map(item => ({ id: item.id, ...item.data })));
+        if (items.length < limit) break;
+        offset += limit;
+      }
+      return all;
     } catch {
       return [];
     }
@@ -1717,11 +1733,26 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
   async addCourseSchedule({ course, dateKey, displayDate, sessionTime, city, venue, maxParticipants }) {
     const colId = this.getCourseCollectionId(course);
     if (!colId) throw new Error('Selected course does not have a schedule collection.');
+    const norm = (v) => (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const existingAll = await this.getScheduledDates();
-    const conflict = existingAll.find(d => (d.dateKey || '').trim() === dateKey.trim());
-    if (conflict) {
-      throw new Error(`Date conflict: "${conflict.courseTitle}" at ${conflict.venue} (${conflict.city}) is already scheduled on ${conflict.displayDate || dateKey}. Only 1 course and 1 venue are allowed per day.`);
+    const sameDateItems = existingAll.filter(d => (d.dateKey || '').trim() === dateKey.trim());
+
+    const duplicateCourse = sameDateItems.find(d =>
+      d.courseCollectionId === colId ||
+      String(d.courseId || '').toLowerCase() === String(course._id || course.id || '').toLowerCase()
+    );
+    if (duplicateCourse) {
+      throw new Error(`"${course.title || course.name}" is already scheduled on ${duplicateCourse.displayDate || dateKey} at ${duplicateCourse.venue} (${duplicateCourse.city}).`);
     }
+
+    const venueConflict = sameDateItems.find(d => norm(d.venue) !== norm(venue) || norm(d.city) !== norm(city));
+    if (venueConflict) {
+      throw new Error(`Venue conflict: "${venueConflict.courseTitle}" is already scheduled on ${venueConflict.displayDate || dateKey} at ${venueConflict.venue} (${venueConflict.city}). Multiple courses on the same day must use the same venue.`);
+    }
+
+    const dailyCapacity = sameDateItems.length > 0
+      ? (Number(sameDateItems[0].maxParticipants) || 18)
+      : (Number(maxParticipants) || 18);
 
     const lockPayload = {
       dateKey,
@@ -1732,7 +1763,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
       courseTitle: course.title || course.name,
       city,
       venue,
-      maxParticipants: Number(maxParticipants) || 18,
+      maxParticipants: dailyCapacity,
       isActive: true
     };
 
@@ -1742,7 +1773,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     });
     const lockData = await lockRes.json().catch(() => ({}));
     if (!lockRes.ok || !lockData?.dataItem?.id) {
-      throw new Error(lockData?.message || 'Unable to lock this date (it may already be scheduled for another course or venue).');
+      throw new Error(lockData?.message || 'Unable to save this course schedule to ScheduledDates.');
     }
 
     const courseItemRes = await this.fetchMemberApi('/wix-data/v2/items', {
@@ -1756,7 +1787,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
             sessionTime,
             city,
             venue,
-            maxParticipants: Number(maxParticipants) || 18,
+            maxParticipants: dailyCapacity,
             isActive: true
           }
         }
@@ -1771,24 +1802,57 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     return {
       lockId: lockData.dataItem.id,
       courseItemId: courseItemData.dataItem.id,
-      collectionId: colId
+      collectionId: colId,
+      dailyCapacity
     };
   }
 
-  async deleteCourseSchedule({ collectionId, courseItemId, dateKey }) {
+  async deleteCourseSchedule({ collectionId, courseItemId, dateKey, lockId, courseId }) {
     if (collectionId && courseItemId) {
       const delCourseRes = await this.fetchMemberApi(`/wix-data/v2/items/${courseItemId}?dataCollectionId=${encodeURIComponent(collectionId)}`, {
         method: 'DELETE'
       });
-      if (!delCourseRes.ok) {
-        throw new Error('Failed to delete item from course collection.');
+      if (!delCourseRes.ok && delCourseRes.status !== 404) {
+        const errData = await delCourseRes.json().catch(() => ({}));
+        throw new Error(errData?.message || `Failed to delete item from course collection (${delCourseRes.status}).`);
+      }
+    } else if (collectionId && dateKey) {
+      const courseItems = await this.getCourseSchedules(collectionId);
+      const matchingCourseItems = courseItems.filter(it => (it.dateKey || '').trim() === dateKey.trim());
+      for (const it of matchingCourseItems) {
+        const delCourseRes = await this.fetchMemberApi(`/wix-data/v2/items/${it.id}?dataCollectionId=${encodeURIComponent(collectionId)}`, {
+          method: 'DELETE'
+        });
+        if (!delCourseRes.ok && delCourseRes.status !== 404) {
+          const errData = await delCourseRes.json().catch(() => ({}));
+          throw new Error(errData?.message || `Failed to delete item from ${collectionId} (${delCourseRes.status}).`);
+        }
       }
     }
+
+    const lockIdsToDelete = new Set();
+    if (lockId) lockIdsToDelete.add(lockId);
     if (dateKey) {
       const allLocks = await this.getScheduledDates();
-      const matching = allLocks.filter(d => (d.dateKey || '').trim() === dateKey.trim());
+      const matching = allLocks.filter(d =>
+        (d.dateKey || '').trim() === dateKey.trim() &&
+        (
+          !collectionId ||
+          !d.courseCollectionId ||
+          d.courseCollectionId === collectionId ||
+          (courseId && String(d.courseId || '').toLowerCase() === String(courseId).toLowerCase())
+        )
+      );
       for (const m of matching) {
-        await this.fetchMemberApi(`/wix-data/v2/items/${m.id}?dataCollectionId=ScheduledDates`, { method: 'DELETE' });
+        lockIdsToDelete.add(m.id);
+      }
+    }
+
+    for (const idToDelete of lockIdsToDelete) {
+      const delLockRes = await this.fetchMemberApi(`/wix-data/v2/items/${idToDelete}?dataCollectionId=ScheduledDates`, { method: 'DELETE' });
+      if (!delLockRes.ok && delLockRes.status !== 404) {
+        const errData = await delLockRes.json().catch(() => ({}));
+        throw new Error(errData?.message || `Failed to remove schedule from ScheduledDates (${delLockRes.status}).`);
       }
     }
     return true;

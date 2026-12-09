@@ -13,21 +13,42 @@ function formatDisplayDate(dateKey) {
   });
 }
 
-function countBookedForSession(bookingsList, course, displayDate) {
+function isActiveSeatBooking(b, now = Date.now()) {
+  if (!b) return false;
+  const st = (b.status || '').toLowerCase().trim();
+  const pst = (b.paymentStatus || '').toLowerCase().trim();
+  if (st === 'cancelled') return false;
+  const isConfirmed = st === 'confirmed' || pst === 'paid' || pst === 'completed';
+  if (!isConfirmed) {
+    const createdMs = Date.parse(b.createdAt || b._createdDate?.$date || b._createdDate || '');
+    if (!createdMs || (now - createdMs) > 20 * 60 * 1000) return false;
+  }
+  return true;
+}
+
+function matchesBookingDate(b, displayDate, dateKey) {
+  const bDate = (b?.sessionDate || '').trim().toLowerCase();
+  if (!bDate) return false;
+  const d1 = (displayDate || '').trim().toLowerCase();
+  const d2 = (dateKey || '').trim().toLowerCase();
+  return (d1 && bDate === d1) || (d2 && bDate === d2);
+}
+
+function countBookedForSession(bookingsList, course, displayDate, dateKey) {
   const now = Date.now();
   return bookingsList.filter(b => {
-    const st = (b.status || '').toLowerCase().trim();
-    const pst = (b.paymentStatus || '').toLowerCase().trim();
-    if (st === 'cancelled') return false;
-    const isConfirmed = st === 'confirmed' || pst === 'paid' || pst === 'completed';
-    if (!isConfirmed) {
-      const createdMs = Date.parse(b.createdAt || b._createdDate?.$date || b._createdDate || '');
-      if (!createdMs || (now - createdMs) > 20 * 60 * 1000) return false;
-    }
-    return (b.sessionDate || '').trim().toLowerCase() === (displayDate || '').trim().toLowerCase() &&
-      (String(b.courseId || '').toLowerCase() === String(course?._id || course?.id || '').toLowerCase() ||
-       (b.courseTitle || '').trim().toLowerCase() === (course?.title || '').trim().toLowerCase());
+    if (!isActiveSeatBooking(b, now)) return false;
+    if (!matchesBookingDate(b, displayDate, dateKey)) return false;
+    return (
+      String(b.courseId || '').toLowerCase() === String(course?._id || course?.id || '').toLowerCase() ||
+      (b.courseTitle || '').trim().toLowerCase() === (course?.title || '').trim().toLowerCase()
+    );
   }).length;
+}
+
+function countBookedForDay(bookingsList, displayDate, dateKey) {
+  const now = Date.now();
+  return bookingsList.filter(b => isActiveSeatBooking(b, now) && matchesBookingDate(b, displayDate, dateKey)).length;
 }
 
 function downloadExcelCsv(filename, headers, rows) {
@@ -85,6 +106,7 @@ export default function ScheduleManagerPage() {
   const [emailDrafts, setEmailDrafts] = useState({});
   const [savingLocId, setSavingLocId] = useState(null);
   const [emailMsg, setEmailMsg] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -163,10 +185,36 @@ export default function ScheduleManagerPage() {
     }
   }, [citiesMap, city, venue]);
 
-  const dateConflict = useMemo(() => {
-    if (!dateKey) return null;
-    return scheduledDates.find(d => (d.dateKey || '').trim() === dateKey.trim()) || null;
-  }, [dateKey, scheduledDates]);
+  const dayScheduleInfo = useMemo(() => {
+    if (!dateKey) {
+      return { sameDateItems: [], duplicateCourse: null, venueConflict: null, sharedCap: Number(maxParticipants) || 18, hasConflict: false };
+    }
+    const norm = (v) => (v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const sameDateItems = scheduledDates.filter(d => (d.dateKey || '').trim() === dateKey.trim());
+    const colId = selectedCourse ? wixClient.getCourseCollectionId(selectedCourse) : null;
+    const selectedId = String(selectedCourse?._id || selectedCourse?.id || '').toLowerCase();
+
+    const duplicateCourse = sameDateItems.find(d =>
+      (colId && d.courseCollectionId === colId) ||
+      (selectedId && String(d.courseId || '').toLowerCase() === selectedId)
+    ) || null;
+
+    const venueConflict = sameDateItems.find(d =>
+      norm(d.venue) !== norm(venue) || norm(d.city) !== norm(city)
+    ) || null;
+
+    const sharedCap = sameDateItems.length > 0
+      ? (Number(sameDateItems[0].maxParticipants) || 18)
+      : (Number(maxParticipants) || 18);
+
+    return {
+      sameDateItems,
+      duplicateCourse,
+      venueConflict,
+      sharedCap,
+      hasConflict: Boolean(duplicateCourse || venueConflict)
+    };
+  }, [dateKey, scheduledDates, selectedCourse, city, venue, maxParticipants]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -209,21 +257,24 @@ export default function ScheduleManagerPage() {
 
   const handleAddSchedule = async (e) => {
     e.preventDefault();
-    if (!selectedCourse || !city || !venue || !dateKey || savingSchedule) return;
+    if (!selectedCourse || !city || !venue || !dateKey || savingSchedule || dayScheduleInfo.hasConflict) return;
     setScheduleMsg(null);
     setSavingSchedule(true);
     try {
       const displayDate = formatDisplayDate(dateKey);
-      await wixClient.addCourseSchedule({
+      const res = await wixClient.addCourseSchedule({
         course: selectedCourse,
         dateKey,
         displayDate,
         sessionTime: sessionTime.trim() || '9:00 AM – 5:00 PM (Full Day)',
         city,
         venue,
-        maxParticipants: Number(maxParticipants) || 18
+        maxParticipants: dayScheduleInfo.sharedCap
       });
-      setScheduleMsg({ type: 'success', text: `Scheduled "${selectedCourse.title}" on ${displayDate} at ${venue} (${city}) with max ${maxParticipants} seats.` });
+      setScheduleMsg({
+        type: 'success',
+        text: `Scheduled "${selectedCourse.title}" on ${displayDate} at ${venue} (${city}). Combined daily capacity across all courses on this date: ${res.dailyCapacity} participants.`
+      });
       setDateKey('');
       const [updatedCourseScheds, updatedAllLocks] = await Promise.all([
         wixClient.getCourseSchedules(selectedCourse),
@@ -238,24 +289,34 @@ export default function ScheduleManagerPage() {
     }
   };
 
-  const handleDeleteSchedule = async (item) => {
-    if (!window.confirm(`Remove "${item.displayDate || item.dateKey}" at ${item.venue}?`)) return;
+  const handleDeleteSchedule = async (item, fromAllTable = false) => {
+    const courseLabel = item.courseTitle || selectedCourse?.title || 'this course';
+    if (!window.confirm(`Remove "${courseLabel}" on "${item.displayDate || item.dateKey}" at ${item.venue}?`)) return;
+    if (deletingId) return;
     setScheduleMsg(null);
+    setDeletingId(item.id);
     try {
+      const targetCol = fromAllTable
+        ? (item.courseCollectionId || wixClient.getCourseCollectionId(item.courseId))
+        : (item.collectionId || wixClient.getCourseCollectionId(selectedCourse));
       await wixClient.deleteCourseSchedule({
-        collectionId: item.collectionId || wixClient.getCourseCollectionId(selectedCourse),
-        courseItemId: item.id,
+        collectionId: targetCol,
+        courseItemId: fromAllTable ? null : item.id,
+        lockId: fromAllTable ? item.id : null,
+        courseId: fromAllTable ? item.courseId : (selectedCourse?._id || selectedCourse?.id),
         dateKey: item.dateKey
       });
       const [updatedCourseScheds, updatedAllLocks] = await Promise.all([
-        wixClient.getCourseSchedules(selectedCourse),
+        selectedCourse ? wixClient.getCourseSchedules(selectedCourse) : Promise.resolve([]),
         wixClient.getScheduledDates()
       ]);
       setCourseSchedules(updatedCourseScheds || []);
       setScheduledDates(updatedAllLocks || []);
-      setScheduleMsg({ type: 'success', text: `Removed ${item.displayDate || item.dateKey} and unlocked date.` });
+      setScheduleMsg({ type: 'success', text: `Removed "${courseLabel}" from ${item.displayDate || item.dateKey}. Other courses on this date remain active.` });
     } catch (err) {
       setScheduleMsg({ type: 'error', text: err?.message || 'Delete failed.' });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -391,7 +452,7 @@ export default function ScheduleManagerPage() {
             <div className="booking-card">
               <h2 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '6px' }}>Add Training Date to Course Collection</h2>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '20px' }}>
-                Rule enforced: Maximum <strong>1 Course</strong> and <strong>1 Venue</strong> per calendar date.
+                Rule enforced: Multiple courses can share the <strong>same date and same venue</strong>, with a <strong>combined daily capacity</strong> (default <strong>18 participants total</strong> across all courses on that day).
               </p>
 
               <form onSubmit={handleAddSchedule}>
@@ -465,22 +526,52 @@ export default function ScheduleManagerPage() {
                   </div>
 
                   <div>
-                    <label className="form-label">6. Max Participants (Capacity) *</label>
+                    <label className="form-label">6. Combined Daily Capacity (All Courses) *</label>
                     <input
                       type="number"
                       required
                       min="1"
                       max="100"
                       className="form-input"
-                      value={maxParticipants}
+                      readOnly={dayScheduleInfo.sameDateItems.length > 0}
+                      value={dayScheduleInfo.sameDateItems.length > 0 ? String(dayScheduleInfo.sharedCap) : maxParticipants}
                       onChange={e => setMaxParticipants(e.target.value)}
                     />
+                    {dayScheduleInfo.sameDateItems.length > 0 && (
+                      <div style={{ fontSize: '0.75rem', color: '#0369a1', marginTop: '4px', fontWeight: 600 }}>
+                        Shared daily cap for {dateKey}: {dayScheduleInfo.sharedCap} seats total across all courses
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {dateConflict && (
+                {dayScheduleInfo.duplicateCourse && (
                   <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#b91c1c', padding: '12px 14px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, marginBottom: '16px' }}>
-                    Date Unavailable: <strong>{dateConflict.displayDate || dateConflict.dateKey}</strong> is already scheduled for <strong>{dateConflict.courseTitle}</strong> at <strong>{dateConflict.venue} ({dateConflict.city})</strong>. Only 1 course and 1 venue can be scheduled per day.
+                    Already Scheduled: <strong>{selectedCourse?.title}</strong> is already scheduled on <strong>{dayScheduleInfo.duplicateCourse.displayDate || dateKey}</strong> at <strong>{dayScheduleInfo.duplicateCourse.venue} ({dayScheduleInfo.duplicateCourse.city})</strong>.
+                  </div>
+                )}
+
+                {!dayScheduleInfo.duplicateCourse && dayScheduleInfo.venueConflict && (
+                  <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#b91c1c', padding: '12px 14px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <span>
+                      Venue Conflict: <strong>{dayScheduleInfo.venueConflict.courseTitle}</strong> is already scheduled on <strong>{dayScheduleInfo.venueConflict.displayDate || dateKey}</strong> at <strong>{dayScheduleInfo.venueConflict.venue} ({dayScheduleInfo.venueConflict.city})</strong>. To conduct multiple courses on the same day, select the same venue.
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setCity(dayScheduleInfo.venueConflict.city);
+                        setVenue(dayScheduleInfo.venueConflict.venue);
+                      }}
+                    >
+                      Use {dayScheduleInfo.venueConflict.venue}
+                    </button>
+                  </div>
+                )}
+
+                {!dayScheduleInfo.hasConflict && dayScheduleInfo.sameDateItems.length > 0 && (
+                  <div style={{ background: '#eff6ff', border: '1px solid #93c5fd', color: '#1e40af', padding: '12px 14px', borderRadius: '8px', fontSize: '0.9rem', fontWeight: 600, marginBottom: '16px' }}>
+                    Shared Day & Venue ({venue}, {city}): Already scheduled on this date — {dayScheduleInfo.sameDateItems.map(d => d.courseTitle).join(' · ')}. Adding <strong>{selectedCourse?.title}</strong> will share the combined daily limit of <strong>{dayScheduleInfo.sharedCap} participants</strong> across all courses on this day.
                   </div>
                 )}
 
@@ -493,7 +584,7 @@ export default function ScheduleManagerPage() {
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={savingSchedule || Boolean(dateConflict) || !dateKey}
+                  disabled={savingSchedule || dayScheduleInfo.hasConflict || !dateKey}
                 >
                   {savingSchedule ? 'Saving to Wix CMS...' : '+ Add Schedule Date'}
                 </button>
@@ -515,8 +606,10 @@ export default function ScheduleManagerPage() {
                       .replace(/[^a-z0-9]+/g, '-')
                       .replace(/^-|-$/g, '');
                     const rows = courseSchedules.map(item => {
-                      const cap = Number(item.maxParticipants) || 18;
-                      const booked = countBookedForSession(bookings, selectedCourse, item.displayDate);
+                      const dayLocks = scheduledDates.filter(d => (d.dateKey || '').trim() === (item.dateKey || '').trim());
+                      const cap = dayLocks.length > 0 ? (Number(dayLocks[0].maxParticipants) || 18) : (Number(item.maxParticipants) || 18);
+                      const courseBooked = countBookedForSession(bookings, selectedCourse, item.displayDate, item.dateKey);
+                      const dayBooked = countBookedForDay(bookings, item.displayDate, item.dateKey);
                       return [
                         selectedCourse?.title || '',
                         item.displayDate || item.dateKey,
@@ -524,13 +617,14 @@ export default function ScheduleManagerPage() {
                         item.city || '',
                         item.venue || '',
                         cap,
-                        booked,
-                        Math.max(0, cap - booked)
+                        courseBooked,
+                        dayBooked,
+                        Math.max(0, cap - dayBooked)
                       ];
                     });
                     downloadExcelCsv(
                       `scheduled-dates-${slug}.csv`,
-                      ['Course', 'Date', 'Time', 'City', 'Venue', 'Capacity', 'Booked', 'Seats Left'],
+                      ['Course', 'Date', 'Time', 'City', 'Venue', 'Combined Daily Cap', 'This Course Booked', 'Day Total Booked', 'Daily Seats Left'],
                       rows
                     );
                   }}
@@ -549,29 +643,41 @@ export default function ScheduleManagerPage() {
                         <th>Time</th>
                         <th>City</th>
                         <th>Venue</th>
-                        <th>Capacity</th>
-                        <th>Booked</th>
+                        <th>This Course</th>
+                        <th>Day Combined</th>
                         <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       {courseSchedules.map(item => {
-                        const bookedCount = countBookedForSession(bookings, selectedCourse, item.displayDate);
+                        const dayLocks = scheduledDates.filter(d => (d.dateKey || '').trim() === (item.dateKey || '').trim());
+                        const dailyCap = dayLocks.length > 0 ? (Number(dayLocks[0].maxParticipants) || 18) : (Number(item.maxParticipants) || 18);
+                        const bookedCount = countBookedForSession(bookings, selectedCourse, item.displayDate, item.dateKey);
+                        const dayTotalBooked = countBookedForDay(bookings, item.displayDate, item.dateKey);
+                        const sharedCount = dayLocks.length;
                         return (
                           <tr key={item.id}>
-                            <td style={{ fontWeight: 700 }}>{item.displayDate || item.dateKey}</td>
+                            <td style={{ fontWeight: 700 }}>
+                              {item.displayDate || item.dateKey}
+                              {sharedCount > 1 && (
+                                <span style={{ display: 'inline-block', marginLeft: '6px', background: '#dbeafe', color: '#1e40af', fontSize: '0.72rem', fontWeight: 700, padding: '2px 7px', borderRadius: '999px' }}>
+                                  {sharedCount} courses shared
+                                </span>
+                              )}
+                            </td>
                             <td>{item.sessionTime}</td>
                             <td>{item.city}</td>
                             <td>{item.venue}</td>
-                            <td><strong>{item.maxParticipants || 18}</strong></td>
-                            <td>{bookedCount} / {item.maxParticipants || 18}</td>
+                            <td><strong>{bookedCount}</strong></td>
+                            <td><strong>{dayTotalBooked} / {dailyCap}</strong></td>
                             <td>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteSchedule(item)}
-                                style={{ background: '#fee2e2', color: '#dc2626', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                                disabled={deletingId === item.id}
+                                onClick={() => handleDeleteSchedule(item, false)}
+                                style={{ background: '#fee2e2', color: '#dc2626', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', cursor: deletingId === item.id ? 'not-allowed' : 'pointer', opacity: deletingId === item.id ? 0.6 : 1 }}
                               >
-                                Remove
+                                {deletingId === item.id ? 'Removing...' : 'Remove'}
                               </button>
                             </td>
                           </tr>
@@ -586,25 +692,34 @@ export default function ScheduleManagerPage() {
             <div className="booking-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
                 <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
-                  All Locked Dates Across All Courses ({scheduledDates.length})
+                  All Scheduled Sessions Across All Courses ({scheduledDates.length})
                 </h3>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={scheduledDates.length === 0}
                   onClick={() => {
-                    const rows = scheduledDates.map(d => [
-                      d.displayDate || d.dateKey || '',
-                      d.dateKey || '',
-                      d.sessionTime || '',
-                      d.courseTitle || '',
-                      d.city || '',
-                      d.venue || '',
-                      d.maxParticipants || 18
-                    ]);
+                    const rows = scheduledDates.map(d => {
+                      const courseObj = { _id: d.courseId, id: d.courseId, title: d.courseTitle };
+                      const courseBooked = countBookedForSession(bookings, courseObj, d.displayDate, d.dateKey);
+                      const dayBooked = countBookedForDay(bookings, d.displayDate, d.dateKey);
+                      const dailyCap = Number(d.maxParticipants) || 18;
+                      return [
+                        d.displayDate || d.dateKey || '',
+                        d.dateKey || '',
+                        d.sessionTime || '',
+                        d.courseTitle || '',
+                        d.city || '',
+                        d.venue || '',
+                        courseBooked,
+                        dayBooked,
+                        dailyCap,
+                        Math.max(0, dailyCap - dayBooked)
+                      ];
+                    });
                     downloadExcelCsv(
-                      'all-locked-dates.csv',
-                      ['Date', 'Date Key', 'Time', 'Course', 'City', 'Venue', 'Max Seats'],
+                      'all-scheduled-sessions.csv',
+                      ['Date', 'Date Key', 'Time', 'Course', 'City', 'Venue', 'Course Booked', 'Day Total Booked', 'Combined Daily Cap', 'Daily Seats Left'],
                       rows
                     );
                   }}
@@ -616,23 +731,42 @@ export default function ScheduleManagerPage() {
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Date Key</th>
+                      <th>Date</th>
                       <th>Course</th>
                       <th>City</th>
                       <th>Venue</th>
-                      <th>Max Seats</th>
+                      <th>Course Booked</th>
+                      <th>Day Total / Cap</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {scheduledDates.map(d => (
-                      <tr key={d.id}>
-                        <td style={{ fontWeight: 700 }}>{d.displayDate || d.dateKey}</td>
-                        <td>{d.courseTitle}</td>
-                        <td>{d.city}</td>
-                        <td>{d.venue}</td>
-                        <td>{d.maxParticipants || 18}</td>
-                      </tr>
-                    ))}
+                    {scheduledDates.map(d => {
+                      const courseObj = { _id: d.courseId, id: d.courseId, title: d.courseTitle };
+                      const courseBooked = countBookedForSession(bookings, courseObj, d.displayDate, d.dateKey);
+                      const dayBooked = countBookedForDay(bookings, d.displayDate, d.dateKey);
+                      const dailyCap = Number(d.maxParticipants) || 18;
+                      return (
+                        <tr key={d.id}>
+                          <td style={{ fontWeight: 700 }}>{d.displayDate || d.dateKey}</td>
+                          <td>{d.courseTitle}</td>
+                          <td>{d.city}</td>
+                          <td>{d.venue}</td>
+                          <td><strong>{courseBooked}</strong></td>
+                          <td><strong>{dayBooked} / {dailyCap}</strong></td>
+                          <td>
+                            <button
+                              type="button"
+                              disabled={deletingId === d.id}
+                              onClick={() => handleDeleteSchedule(d, true)}
+                              style={{ background: '#fee2e2', color: '#dc2626', border: 'none', padding: '6px 12px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', cursor: deletingId === d.id ? 'not-allowed' : 'pointer', opacity: deletingId === d.id ? 0.6 : 1 }}
+                            >
+                              {deletingId === d.id ? 'Removing...' : 'Remove'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
