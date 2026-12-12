@@ -857,7 +857,7 @@ export default function BookingPage() {
                     >
                       {isSubmitting
                         ? 'Connecting with Wix Payment...'
-                        : `Pay $${totalPrice.toFixed(2)} CAD via Wix Checkout`}
+                        : `Pay $${Number.isInteger(totalPrice) ? totalPrice : totalPrice.toFixed(2)} Securely`}
                     </button>
                   </form>
                 </div>

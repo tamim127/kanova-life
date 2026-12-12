@@ -5,63 +5,63 @@ const WIX_CONFIG = {
   apiBase: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_WIX_API_BASE) || 'https://www.wixapis.com'
 };
 
-// Mapping of Course IDs / Slugs / Aliases to Wix Stores Catalog V3 Product IDs
+// Mapping of Course IDs / Slugs / Aliases to Wix Stores Catalog V3 DIGITAL Product IDs
 const COURSE_STORE_PRODUCT_MAP = {
   // 1. Intermediate First Aid Courses
-  'c-ifa-blended': '4ab777c8-1adc-400e-a2ff-9c9dbebab5df',
-  'intermediate-first-aid-cpr-aed-level-c-blended': '4ab777c8-1adc-400e-a2ff-9c9dbebab5df',
-  'c2': '4ab777c8-1adc-400e-a2ff-9c9dbebab5df',
+  'c-ifa-blended': '6be1c9da-91b0-4ba2-9a89-59609aa63ae9',
+  'intermediate-first-aid-cpr-aed-level-c-blended': '6be1c9da-91b0-4ba2-9a89-59609aa63ae9',
+  'c2': '6be1c9da-91b0-4ba2-9a89-59609aa63ae9',
 
-  'c-ifa-recert': 'cf13bfb6-e4d9-4604-b35c-9f63e849c110',
-  'intermediate-first-aid-cpr-aed-level-c-recertification': 'cf13bfb6-e4d9-4604-b35c-9f63e849c110',
-  'c1': 'cf13bfb6-e4d9-4604-b35c-9f63e849c110',
+  'c-ifa-recert': 'df6862f9-5434-43df-9c48-c0f425c08043',
+  'intermediate-first-aid-cpr-aed-level-c-recertification': 'df6862f9-5434-43df-9c48-c0f425c08043',
+  'c1': 'df6862f9-5434-43df-9c48-c0f425c08043',
 
-  'c-ifa-2day': 'f87d652b-d666-4999-9131-f7fbca9adb9c',
-  'intermediate-first-aid-cpr-aed-level-c-2-day': 'f87d652b-d666-4999-9131-f7fbca9adb9c',
-  'c3': 'f87d652b-d666-4999-9131-f7fbca9adb9c',
+  'c-ifa-2day': '3365029a-c4ad-4220-8c8e-7fd07a1e2a35',
+  'intermediate-first-aid-cpr-aed-level-c-2-day': '3365029a-c4ad-4220-8c8e-7fd07a1e2a35',
+  'c3': '3365029a-c4ad-4220-8c8e-7fd07a1e2a35',
 
   // 2. Basic First Aid Courses
-  'c-bfa-blended': '29234d10-a0a4-4045-9197-5d53bf196718',
-  'basic-first-aid-cpr-aed-level-c-blended': '29234d10-a0a4-4045-9197-5d53bf196718',
-  'c5': '29234d10-a0a4-4045-9197-5d53bf196718',
+  'c-bfa-blended': '47c48237-a30b-4a37-8909-22aec9916ec0',
+  'basic-first-aid-cpr-aed-level-c-blended': '47c48237-a30b-4a37-8909-22aec9916ec0',
+  'c5': '47c48237-a30b-4a37-8909-22aec9916ec0',
 
-  'c-bfa-1day': 'dfdc8415-2b47-4e71-9a60-b4bf503c4536',
-  'basic-first-aid-cpr-aed-level-c-1-day': 'dfdc8415-2b47-4e71-9a60-b4bf503c4536',
-  'c4': 'dfdc8415-2b47-4e71-9a60-b4bf503c4536',
+  'c-bfa-1day': '389351e8-2954-4226-9143-94942320b20f',
+  'basic-first-aid-cpr-aed-level-c-1-day': '389351e8-2954-4226-9143-94942320b20f',
+  'c4': '389351e8-2954-4226-9143-94942320b20f',
 
   // 3. CPR Courses
-  'c-cpr-blended': 'e0ce4fd5-462d-4827-bc77-eba9dbb3bebb',
-  'cpr-aed-level-c-blended': 'e0ce4fd5-462d-4827-bc77-eba9dbb3bebb',
+  'c-cpr-blended': '62691113-0dcc-448c-a261-841f226386d0',
+  'cpr-aed-level-c-blended': '62691113-0dcc-448c-a261-841f226386d0',
 
-  'c-cpr-recert': '11da034d-3462-4c69-8901-2d36451d6f40',
-  'cpr-aed-level-c-recertification': '11da034d-3462-4c69-8901-2d36451d6f40',
+  'c-cpr-recert': '32857216-7a63-43fa-b941-ce4bd6f2f59f',
+  'cpr-aed-level-c-recertification': '32857216-7a63-43fa-b941-ce4bd6f2f59f',
 
   // 4. Basic Life Support (BLS)
-  'c-bls-hcp': '419f41f1-dbdb-41f1-b648-1fef638ffa85',
-  'basic-life-support-cpr-hcp': '419f41f1-dbdb-41f1-b648-1fef638ffa85',
+  'c-bls-hcp': '3f444b65-e07a-4303-a295-e3c135509f6a',
+  'basic-life-support-cpr-hcp': '3f444b65-e07a-4303-a295-e3c135509f6a',
 
-  'c-bls-recert': 'fd02c002-e990-4d02-b0c6-21a70240cb69',
-  'basic-life-support-cpr-hcp-recertification': 'fd02c002-e990-4d02-b0c6-21a70240cb69',
+  'c-bls-recert': '5fc1c852-e1ef-4bcc-a1c1-08afc3c9c7b9',
+  'basic-life-support-cpr-hcp-recertification': '5fc1c852-e1ef-4bcc-a1c1-08afc3c9c7b9',
 
   // 5. Marine First Aid Courses
-  'c-marine-2day': '0d500ce9-0501-48fe-923e-fed246f43bf5',
-  'marine-basic-first-aid-cpr-aed-level-c-2-day': '0d500ce9-0501-48fe-923e-fed246f43bf5',
-  'c7': '0d500ce9-0501-48fe-923e-fed246f43bf5',
+  'c-marine-2day': '13372e00-74a7-4b09-b12c-1e988acb0cef',
+  'marine-basic-first-aid-cpr-aed-level-c-2-day': '13372e00-74a7-4b09-b12c-1e988acb0cef',
+  'c7': '13372e00-74a7-4b09-b12c-1e988acb0cef',
 
   // 6. Mask Fit Testing
-  'c-mask-n95': 'f1c91699-e203-4b63-91da-26374473d9ec',
-  'n95-mask-fit-testing-qualitative': 'f1c91699-e203-4b63-91da-26374473d9ec',
+  'c-mask-n95': 'dbef3360-c4e0-42f5-99c3-6ad2ba11567a',
+  'n95-mask-fit-testing-qualitative': 'dbef3360-c4e0-42f5-99c3-6ad2ba11567a',
 
-  'c-mask-halfface': '4bd01d44-f3f9-44d8-a9c6-53f41fcf0e07',
-  'half-face-respirator-fit-testing-qualitative': '4bd01d44-f3f9-44d8-a9c6-53f41fcf0e07',
+  'c-mask-halfface': '66d8ef7f-5d0c-427b-90ce-3aace4f38280',
+  'half-face-respirator-fit-testing-qualitative': '66d8ef7f-5d0c-427b-90ce-3aace4f38280',
 
-  'c-mask-fullface': 'da484b19-30af-4dc6-a04a-1584e9ab3c62',
-  'full-face-respirator-fit-testing-qualitative': 'da484b19-30af-4dc6-a04a-1584e9ab3c62',
+  'c-mask-fullface': '67302202-bf54-4f93-9123-606666edec26',
+  'full-face-respirator-fit-testing-qualitative': '67302202-bf54-4f93-9123-606666edec26',
 
   // 7. Child Care First Aid
-  'c-childcare-2day': '63d42cc4-9393-4f11-86e3-b733ccffd3a2',
-  'standard-child-care-first-aid-cpr-aed-level-b-2-day': '63d42cc4-9393-4f11-86e3-b733ccffd3a2',
-  'c6': '63d42cc4-9393-4f11-86e3-b733ccffd3a2'
+  'c-childcare-2day': 'caa976b9-bd55-449f-a9f0-3d3cb2c51fe0',
+  'standard-child-care-first-aid-cpr-aed-level-b-2-day': 'caa976b9-bd55-449f-a9f0-3d3cb2c51fe0',
+  'c6': 'caa976b9-bd55-449f-a9f0-3d3cb2c51fe0'
 };
 
 class WixClient {
@@ -271,7 +271,7 @@ class WixClient {
   }
 
   resolveStoreProductId(courseOrId) {
-    if (!courseOrId) return '4ab777c8-1adc-400e-a2ff-9c9dbebab5df';
+    if (!courseOrId) return '6be1c9da-91b0-4ba2-9a89-59609aa63ae9';
     if (typeof courseOrId === 'string') {
       const clean = courseOrId.trim().toLowerCase();
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(courseOrId.trim())) {
@@ -282,7 +282,7 @@ class WixClient {
       for (const [k, v] of Object.entries(COURSE_STORE_PRODUCT_MAP)) {
         if (clean.includes(k) || k.includes(clean)) return v;
       }
-      return '4ab777c8-1adc-400e-a2ff-9c9dbebab5df';
+      return '6be1c9da-91b0-4ba2-9a89-59609aa63ae9';
     }
 
     const id = (courseOrId.id || courseOrId._id || '').toLowerCase();
@@ -299,7 +299,7 @@ class WixClient {
         return v;
       }
     }
-    return '4ab777c8-1adc-400e-a2ff-9c9dbebab5df';
+    return '6be1c9da-91b0-4ba2-9a89-59609aa63ae9';
   }
 
   async validateCoupon(code, coursePrice = 0, course = null) {
