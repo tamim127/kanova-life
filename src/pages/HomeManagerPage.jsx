@@ -1,0 +1,1109 @@
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import wixClient from '../wixClient';
+
+const ManagerLoginCard = lazy(() => import('../components/ManagerLoginCard'));
+
+const MEDIA_PRESETS = [
+  { label: 'Hero Training Photo (Default)', url: 'https://static.wixstatic.com/media/0ec70773d1ca4891a636a4623e110cc9.jpg' },
+  { label: 'About CPR Hands-On Photo (Default)', url: 'https://static.wixstatic.com/media/81bfa3_04338ddf5dab4ceaa0984db581877d69~mv2.png' },
+  { label: 'Red Cross Certified Icon', url: 'https://static.wixstatic.com/media/2c3d7b_39839bc5388e4600b74859f9a2c7f3a1~mv2.jpg' },
+  { label: 'WSIB Compliant Icon', url: 'https://static.wixstatic.com/media/2c3d7b_82a57891a9bf4c1f938f772967e22bbc~mv2.jpg' },
+  { label: 'Flexible Learning Icon', url: 'https://static.wixstatic.com/media/81bfa3_b1e1da981c734076a2c8305733190a61~mv2.png' },
+  { label: '3-Year Validity Icon', url: 'https://static.wixstatic.com/media/2c3d7b_da911de336714a9cb0e32d5b2cec49b3~mv2.jpg' },
+  { label: 'Recertification Icon', url: 'https://static.wixstatic.com/media/2c3d7b_f0327b6872624c5bbb9b7e00a185e1c4~mv2.jpg' },
+  { label: 'Experienced Instructors Icon', url: 'https://static.wixstatic.com/media/2c3d7b_fa9106025dc2418188e9f01cf93c78c4~mv2.jpg' }
+];
+
+function ImageField({ label, value, onChange }) {
+  const previewSrc = wixClient.resolveImageUrl(value, '');
+  return (
+    <div>
+      <label className="form-label">{label}</label>
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: '240px', display: 'grid', gap: '8px' }}>
+          <input
+            type="text"
+            className="form-input"
+            placeholder="https://static.wixstatic.com/media/... or /images/..."
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <select
+            className="form-select"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) onChange(e.target.value);
+            }}
+          >
+            <option value="">Or pick from existing site images...</option>
+            {MEDIA_PRESETS.map((m) => (
+              <option key={m.url} value={m.url}>{m.label}</option>
+            ))}
+          </select>
+        </div>
+        {previewSrc && (
+          <div style={{ width: '96px', height: '72px', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden', background: '#f8fafc', flexShrink: 0 }}>
+            <img src={previewSrc} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function HomeManagerPage() {
+  const [session, setSession] = useState(() => wixClient.getMemberSession());
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginInfo, setLoginInfo] = useState('');
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [activeSection, setActiveSection] = useState('all'); // 'all' | sectionKey
+  const [savingKey, setSavingKey] = useState('');
+  const [statusMsg, setStatusMsg] = useState(null);
+
+  // PageContent section states
+  const [sectionIds, setSectionIds] = useState({});
+  const [heroForm, setHeroForm] = useState({
+    badgeIcon: '🛡️',
+    badge: 'Canadian Red Cross Training Partner',
+    title: '',
+    subtitle: '',
+    imageUrl: '',
+    buttonText: '',
+    buttonLink: '/courses',
+    secondaryButtonText: 'View Locations',
+    secondaryButtonLink: '/locations'
+  });
+  const [trustItems, setTrustItems] = useState([]);
+  const [aboutForm, setAboutForm] = useState({
+    eyebrow: '',
+    title: '',
+    description: '',
+    points: '',
+    buttonText: '',
+    buttonLink: '/courses',
+    imageUrl: ''
+  });
+  const [coursesSecForm, setCoursesSecForm] = useState({
+    eyebrow: '',
+    title: '',
+    subtitle: '',
+    allTabLabel: 'All Categories',
+    learnMoreLabel: 'Learn More →',
+    comingSoonBadge: 'Coming Soon',
+    buttonText: '',
+    buttonLink: '/courses'
+  });
+  const [highlightsSecForm, setHighlightsSecForm] = useState({
+    eyebrow: '',
+    title: '',
+    subtitle: ''
+  });
+  const [highlightsList, setHighlightsList] = useState([]);
+  const [newHighlight, setNewHighlight] = useState({ title: '', description: '', imageUrl: '', order: 7 });
+
+  const [newsletterForm, setNewsletterForm] = useState({
+    eyebrow: '',
+    title: '',
+    description: '',
+    placeholder: 'Enter your email address...',
+    buttonText: 'Subscribe →',
+    privacyText: 'We respect your privacy. Unsubscribe anytime with one click.',
+    successMessage: '🎉 Thank you for subscribing! You will receive our latest course updates and offers.'
+  });
+  const [corporateForm, setCorporateForm] = useState({
+    eyebrow: '',
+    title: '',
+    description: '',
+    buttonText: '',
+    buttonLink: '/locations'
+  });
+  const [faqSecForm, setFaqSecForm] = useState({
+    eyebrow: '',
+    title: ''
+  });
+  const [faqsList, setFaqsList] = useState([]);
+  const [newFaq, setNewFaq] = useState({ q: '', a: '', order: 13 });
+
+  const loadAll = async () => {
+    setLoading(true);
+    try {
+      const defaults = wixClient.getDefaultPageContent('home');
+      const [pc, hl, fq] = await Promise.all([
+        wixClient.getPageContent('home'),
+        wixClient.getHomeHighlights(),
+        wixClient.getFAQs()
+      ]);
+
+      const ids = {};
+      Object.keys(pc || {}).forEach((k) => {
+        if (pc[k]?.id) ids[k] = pc[k].id;
+      });
+      setSectionIds(ids);
+
+      const h = { ...defaults.hero, ...(pc.hero || {}) };
+      const hExtra = wixClient.parseSectionJson(h.points, {
+        badgeIcon: '🛡️',
+        secondaryButtonText: 'View Locations',
+        secondaryButtonLink: '/locations'
+      });
+      setHeroForm({
+        badgeIcon: hExtra.badgeIcon || '🛡️',
+        badge: (h.badge || 'Canadian Red Cross Training Partner').replace(/^🛡️\s*/, ''),
+        title: h.title || '',
+        subtitle: h.subtitle || '',
+        imageUrl: h.imageUrl || '',
+        buttonText: h.buttonText || '',
+        buttonLink: h.buttonLink || '/courses',
+        secondaryButtonText: hExtra.secondaryButtonText || 'View Locations',
+        secondaryButtonLink: hExtra.secondaryButtonLink || '/locations'
+      });
+
+      const tb = pc.trustbar || defaults.trustbar;
+      const defaultTb = wixClient.parseSectionJson(defaults.trustbar.points, []);
+      const parsedTb = wixClient.parseSectionJson(tb?.points, defaultTb);
+      setTrustItems(Array.isArray(parsedTb) && parsedTb.length ? parsedTb : defaultTb);
+
+      const ab = { ...defaults.about, ...(pc.about || {}) };
+      setAboutForm({
+        eyebrow: ab.eyebrow || '',
+        title: ab.title || '',
+        description: ab.description || '',
+        points: ab.points || '',
+        buttonText: ab.buttonText || '',
+        buttonLink: ab.buttonLink || '/courses',
+        imageUrl: ab.imageUrl || ''
+      });
+
+      const cs = { ...defaults.courses_section, ...(pc.courses_section || {}) };
+      const csExtra = wixClient.parseSectionJson(cs.points, {
+        allTabLabel: 'All Categories',
+        learnMoreLabel: 'Learn More →',
+        comingSoonBadge: 'Coming Soon'
+      });
+      setCoursesSecForm({
+        eyebrow: cs.eyebrow || '',
+        title: cs.title || '',
+        subtitle: cs.subtitle || '',
+        allTabLabel: csExtra.allTabLabel || 'All Categories',
+        learnMoreLabel: csExtra.learnMoreLabel || 'Learn More →',
+        comingSoonBadge: csExtra.comingSoonBadge || 'Coming Soon',
+        buttonText: cs.buttonText || '',
+        buttonLink: cs.buttonLink || '/courses'
+      });
+
+      const hs = { ...defaults.highlights_section, ...(pc.highlights_section || {}) };
+      setHighlightsSecForm({
+        eyebrow: hs.eyebrow || '',
+        title: hs.title || '',
+        subtitle: hs.subtitle || ''
+      });
+
+      const hlArr = hl && hl.length ? hl : wixClient.getDefaultHomeHighlights();
+      setHighlightsList(hlArr);
+      setNewHighlight((prev) => ({ ...prev, order: hlArr.length + 1 }));
+
+      const nl = { ...defaults.newsletter, ...(pc.newsletter || {}) };
+      const nlExtra = wixClient.parseSectionJson(nl.points, {
+        privacyText: 'We respect your privacy. Unsubscribe anytime with one click.',
+        successMessage: '🎉 Thank you for subscribing! You will receive our latest course updates and offers.'
+      });
+      setNewsletterForm({
+        eyebrow: nl.eyebrow || '',
+        title: nl.title || '',
+        description: nl.description || '',
+        placeholder: nl.subtitle || 'Enter your email address...',
+        buttonText: nl.buttonText || 'Subscribe →',
+        privacyText: nlExtra.privacyText || '',
+        successMessage: nlExtra.successMessage || ''
+      });
+
+      const cp = { ...defaults.corporate, ...(pc.corporate || {}) };
+      setCorporateForm({
+        eyebrow: cp.eyebrow || '',
+        title: cp.title || '',
+        description: cp.description || '',
+        buttonText: cp.buttonText || '',
+        buttonLink: cp.buttonLink || '/locations'
+      });
+
+      const fs = { ...defaults.faq_section, ...(pc.faq_section || {}) };
+      setFaqSecForm({
+        eyebrow: fs.eyebrow || '',
+        title: fs.title || ''
+      });
+
+      const fqArr = fq && fq.length ? fq : wixClient.getDefaultFAQs();
+      setFaqsList(fqArr);
+      setNewFaq((prev) => ({ ...prev, order: fqArr.length + 1 }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (session) {
+      loadAll();
+    }
+  }, [session]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginInfo('');
+    setLoggingIn(true);
+    try {
+      const mem = await wixClient.loginMember(loginEmail, loginPassword);
+      setSession(mem);
+      setLoginPassword('');
+    } catch (err) {
+      setLoginError(err?.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setLoginError('');
+    setLoginInfo('');
+    if (!loginEmail.trim()) {
+      setLoginError('Please enter your admin email above first, then click Forgot / Set Password.');
+      return;
+    }
+    setSendingReset(true);
+    try {
+      await wixClient.sendPasswordResetEmail(loginEmail);
+      setLoginInfo(`Password reset link sent to ${loginEmail.trim()}. Please check your inbox.`);
+    } catch (err) {
+      setLoginError(err?.message || 'Could not send password reset email.');
+    } finally {
+      setSendingReset(false);
+    }
+  };
+
+  const handleLogout = () => {
+    wixClient.logoutMember();
+    setSession(null);
+  };
+
+  const saveSection = async (sectionKey, payload, label) => {
+    setSavingKey(sectionKey);
+    setStatusMsg(null);
+    try {
+      const saved = await wixClient.upsertPageContentSection('home', sectionKey, payload, sectionIds[sectionKey]);
+      if (saved?.id) {
+        setSectionIds((prev) => ({ ...prev, [sectionKey]: saved.id }));
+      }
+      setStatusMsg({ type: 'success', text: `Saved "${label}" to Wix CMS! Changes are live on the Home Page.` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || `Failed to save ${label}.` });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const saveHero = () => saveSection('hero', {
+    badge: `${heroForm.badgeIcon || '🛡️'} ${heroForm.badge}`.trim(),
+    title: heroForm.title,
+    subtitle: heroForm.subtitle,
+    imageUrl: heroForm.imageUrl,
+    buttonText: heroForm.buttonText,
+    buttonLink: heroForm.buttonLink,
+    points: JSON.stringify({
+      badgeIcon: heroForm.badgeIcon || '🛡️',
+      secondaryButtonText: heroForm.secondaryButtonText,
+      secondaryButtonLink: heroForm.secondaryButtonLink
+    })
+  }, 'Hero Section');
+
+  const saveTrustBar = () => saveSection('trustbar', {
+    title: 'Trust Bar',
+    points: JSON.stringify(trustItems)
+  }, 'Trust Bar (4 Boxes)');
+
+  const saveAbout = () => saveSection('about', {
+    eyebrow: aboutForm.eyebrow,
+    title: aboutForm.title,
+    description: aboutForm.description,
+    points: aboutForm.points,
+    buttonText: aboutForm.buttonText,
+    buttonLink: aboutForm.buttonLink,
+    imageUrl: aboutForm.imageUrl
+  }, 'About Kanova Life Section');
+
+  const saveCoursesSec = () => saveSection('courses_section', {
+    eyebrow: coursesSecForm.eyebrow,
+    title: coursesSecForm.title,
+    subtitle: coursesSecForm.subtitle,
+    buttonText: coursesSecForm.buttonText,
+    buttonLink: coursesSecForm.buttonLink,
+    points: JSON.stringify({
+      allTabLabel: coursesSecForm.allTabLabel,
+      learnMoreLabel: coursesSecForm.learnMoreLabel,
+      comingSoonBadge: coursesSecForm.comingSoonBadge
+    })
+  }, 'Courses & Programs Section');
+
+  const saveHighlightsSec = () => saveSection('highlights_section', {
+    eyebrow: highlightsSecForm.eyebrow,
+    title: highlightsSecForm.title,
+    subtitle: highlightsSecForm.subtitle
+  }, 'Course Highlights Header');
+
+  const saveNewsletter = () => saveSection('newsletter', {
+    eyebrow: newsletterForm.eyebrow,
+    title: newsletterForm.title,
+    description: newsletterForm.description,
+    subtitle: newsletterForm.placeholder,
+    buttonText: newsletterForm.buttonText,
+    points: JSON.stringify({
+      privacyText: newsletterForm.privacyText,
+      successMessage: newsletterForm.successMessage
+    })
+  }, 'Newsletter Section');
+
+  const saveCorporate = () => saveSection('corporate', {
+    eyebrow: corporateForm.eyebrow,
+    title: corporateForm.title,
+    description: corporateForm.description,
+    buttonText: corporateForm.buttonText,
+    buttonLink: corporateForm.buttonLink
+  }, 'Corporate / Group Training CTA');
+
+  const saveFaqSec = () => saveSection('faq_section', {
+    eyebrow: faqSecForm.eyebrow,
+    title: faqSecForm.title
+  }, 'FAQ Section Header');
+
+  const handleSaveHighlightItem = async (item) => {
+    setSavingKey(`hl-${item.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.saveHomeHighlight(item);
+      const refreshed = await wixClient.getHomeHighlights();
+      setHighlightsList(refreshed);
+      setStatusMsg({ type: 'success', text: `Saved highlight "${item.title}"!` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save highlight.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleAddHighlight = async (e) => {
+    e.preventDefault();
+    if (!newHighlight.title.trim()) return;
+    setSavingKey('hl-new');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveHomeHighlight(newHighlight);
+      const refreshed = await wixClient.getHomeHighlights();
+      setHighlightsList(refreshed);
+      setNewHighlight({ title: '', description: '', imageUrl: '', order: refreshed.length + 1 });
+      setStatusMsg({ type: 'success', text: 'Added new highlight card!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to add highlight.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleDeleteHighlight = async (item) => {
+    if (!window.confirm(`Delete highlight "${item.title}"?`)) return;
+    setSavingKey(`hl-del-${item.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.deleteHomeHighlight(item.id);
+      const refreshed = await wixClient.getHomeHighlights();
+      setHighlightsList(refreshed);
+      setStatusMsg({ type: 'success', text: `Deleted highlight "${item.title}".` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to delete highlight.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleSaveFaqItem = async (faq) => {
+    setSavingKey(`faq-${faq.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFAQ(faq);
+      const refreshed = await wixClient.getFAQs();
+      setFaqsList(refreshed);
+      setStatusMsg({ type: 'success', text: 'Saved FAQ item!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save FAQ.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleAddFaq = async (e) => {
+    e.preventDefault();
+    if (!newFaq.q.trim() || !newFaq.a.trim()) return;
+    setSavingKey('faq-new');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFAQ(newFaq);
+      const refreshed = await wixClient.getFAQs();
+      setFaqsList(refreshed);
+      setNewFaq({ q: '', a: '', order: refreshed.length + 1 });
+      setStatusMsg({ type: 'success', text: 'Added new FAQ!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to add FAQ.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleDeleteFaq = async (faq) => {
+    if (!window.confirm(`Delete FAQ "${faq.q}"?`)) return;
+    setSavingKey(`faq-del-${faq.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.deleteFAQ(faq.id);
+      const refreshed = await wixClient.getFAQs();
+      setFaqsList(refreshed);
+      setStatusMsg({ type: 'success', text: 'Deleted FAQ item.' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to delete FAQ.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  if (!session) {
+    return (
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#0b1329' }} />}>
+        <ManagerLoginCard
+          title="Home Page Manager"
+          description="Protected admin area. Sign in with your authorized Wix account to edit every heading, text, button, image, highlight, and FAQ on your Home Page."
+          switchHref="/#/schedule-manager"
+          switchLabel="📅 Schedule Manager →"
+          loginEmail={loginEmail}
+          setLoginEmail={setLoginEmail}
+          loginPassword={loginPassword}
+          setLoginPassword={setLoginPassword}
+          loginError={loginError}
+          loginInfo={loginInfo}
+          loggingIn={loggingIn}
+          sendingReset={sendingReset}
+          onSubmit={handleLogin}
+          onForgotPassword={handleForgotPassword}
+        />
+      </Suspense>
+    );
+  }
+
+  const navSections = [
+    { key: 'all', label: 'All Sections' },
+    { key: 'hero', label: '1. Hero' },
+    { key: 'trustbar', label: '2. Trust Bar' },
+    { key: 'about', label: '3. About' },
+    { key: 'courses', label: '4. Courses Header' },
+    { key: 'highlights', label: '5. Highlights' },
+    { key: 'newsletter', label: '6. Newsletter' },
+    { key: 'corporate', label: '7. Group CTA' },
+    { key: 'faqs', label: '8. FAQs' }
+  ];
+
+  const show = (k) => activeSection === 'all' || activeSection === k;
+
+  return (
+    <div style={{ background: '#f1f5f9', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ background: '#0b1329', color: '#fff', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <a href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} title="Go to Kanova Life Home">
+            <img src="/images/logo-light.png" alt="Kanova Life" style={{ height: '36px', width: 'auto', display: 'block' }} />
+          </a>
+          <span style={{ fontWeight: 800, fontSize: '1.2rem' }}>Home Page Manager</span>
+          <span style={{ background: '#16a34a', color: '#fff', fontSize: '0.72rem', fontWeight: 700, padding: '3px 8px', borderRadius: '4px' }}>
+            Protected ({session.email})
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <a
+            href="/#/schedule-manager"
+            style={{
+              background: '#1e293b',
+              color: '#fff',
+              border: '1px solid #475569',
+              padding: '7px 14px',
+              borderRadius: '6px',
+              fontSize: '0.85rem',
+              textDecoration: 'none',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            📅 Schedule Manager
+          </a>
+          <a href="/" style={{ color: '#94a3b8', fontSize: '0.9rem', textDecoration: 'none', fontWeight: 600 }}>
+            &larr; View Home Page
+          </a>
+          <button
+            type="button"
+            onClick={handleLogout}
+            style={{ background: '#334155', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <div className="container" style={{ padding: '28px 20px', flex: 1, maxWidth: '1120px' }}>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
+          {navSections.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              className={`btn btn-sm ${activeSection === s.key ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setActiveSection(s.key)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        {statusMsg && (
+          <div style={{
+            background: statusMsg.type === 'success' ? '#f0fdf4' : '#fef2f2',
+            border: `1px solid ${statusMsg.type === 'success' ? '#86efac' : '#fca5a5'}`,
+            color: statusMsg.type === 'success' ? '#166534' : '#b91c1c',
+            padding: '12px 16px',
+            borderRadius: '10px',
+            fontSize: '0.92rem',
+            fontWeight: 600,
+            marginBottom: '20px'
+          }}>
+            {statusMsg.text}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="booking-card"><p>Loading Home Page content from Wix CMS...</p></div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* 1. HERO SECTION */}
+            {show('hero') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>1. Hero Section (Top Banner)</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Top pill badge, main headline, subtitle, background photo, and both hero buttons.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'hero'} onClick={saveHero}>
+                    {savingKey === 'hero' ? 'Saving...' : 'Save Hero Section'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Badge Icon</label>
+                      <input type="text" className="form-input" value={heroForm.badgeIcon} onChange={(e) => setHeroForm({ ...heroForm, badgeIcon: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Top Pill Badge Text</label>
+                      <input type="text" className="form-input" value={heroForm.badge} onChange={(e) => setHeroForm({ ...heroForm, badge: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Main Hero Heading (H1)</label>
+                    <input type="text" className="form-input" value={heroForm.title} onChange={(e) => setHeroForm({ ...heroForm, title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Hero Subtitle</label>
+                    <textarea rows={3} className="form-textarea" value={heroForm.subtitle} onChange={(e) => setHeroForm({ ...heroForm, subtitle: e.target.value })} />
+                  </div>
+                  <ImageField label="Hero Background Image URL" value={heroForm.imageUrl} onChange={(val) => setHeroForm({ ...heroForm, imageUrl: val })} />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Primary Button Text</label>
+                      <input type="text" className="form-input" value={heroForm.buttonText} onChange={(e) => setHeroForm({ ...heroForm, buttonText: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Primary Button Link</label>
+                      <input type="text" className="form-input" value={heroForm.buttonLink} onChange={(e) => setHeroForm({ ...heroForm, buttonLink: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Secondary Button Text</label>
+                      <input type="text" className="form-input" value={heroForm.secondaryButtonText} onChange={(e) => setHeroForm({ ...heroForm, secondaryButtonText: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Secondary Button Link</label>
+                      <input type="text" className="form-input" value={heroForm.secondaryButtonLink} onChange={(e) => setHeroForm({ ...heroForm, secondaryButtonLink: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 2. TRUST BAR */}
+            {show('trustbar') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>2. Trust Stats Bar (4 Info Boxes)</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit the icon, title, and subtitle of each of the 4 trust boxes below the hero.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'trustbar'} onClick={saveTrustBar}>
+                    {savingKey === 'trustbar' ? 'Saving...' : 'Save Trust Bar'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
+                  {trustItems.map((item, idx) => (
+                    <div key={idx} style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--secondary)' }}>Box #{idx + 1}</div>
+                      <div>
+                        <label className="form-label">Icon / Emoji</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={item.icon || ''}
+                          onChange={(e) => {
+                            const next = [...trustItems];
+                            next[idx] = { ...next[idx], icon: e.target.value };
+                            setTrustItems(next);
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="form-label">Label</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={item.label || ''}
+                          onChange={(e) => {
+                            const next = [...trustItems];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            setTrustItems(next);
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="form-label">Subtext</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={item.sub || ''}
+                          onChange={(e) => {
+                            const next = [...trustItems];
+                            next[idx] = { ...next[idx], sub: e.target.value };
+                            setTrustItems(next);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 3. ABOUT SECTION */}
+            {show('about') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>3. About Kanova Life Section</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Eyebrow, heading, paragraph, bullet points, button, and right-side photo.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'about'} onClick={saveAbout}>
+                    {savingKey === 'about' ? 'Saving...' : 'Save About Section'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Small Eyebrow Label</label>
+                      <input type="text" className="form-input" value={aboutForm.eyebrow} onChange={(e) => setAboutForm({ ...aboutForm, eyebrow: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Section Heading</label>
+                      <input type="text" className="form-input" value={aboutForm.title} onChange={(e) => setAboutForm({ ...aboutForm, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Description Paragraph</label>
+                    <textarea rows={3} className="form-textarea" value={aboutForm.description} onChange={(e) => setAboutForm({ ...aboutForm, description: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Checkmark Bullet Points (one per line)</label>
+                    <textarea rows={3} className="form-textarea" value={aboutForm.points} onChange={(e) => setAboutForm({ ...aboutForm, points: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Button Text</label>
+                      <input type="text" className="form-input" value={aboutForm.buttonText} onChange={(e) => setAboutForm({ ...aboutForm, buttonText: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Button Link</label>
+                      <input type="text" className="form-input" value={aboutForm.buttonLink} onChange={(e) => setAboutForm({ ...aboutForm, buttonLink: e.target.value })} />
+                    </div>
+                  </div>
+                  <ImageField label="About Section Image URL" value={aboutForm.imageUrl} onChange={(val) => setAboutForm({ ...aboutForm, imageUrl: val })} />
+                </div>
+              </div>
+            )}
+
+            {/* 4. COURSES SECTION HEADER & BUTTONS */}
+            {show('courses') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>4. Courses &amp; Programs Section Labels</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Section headings, small filter tab/card button texts, and bottom CTA button.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'courses_section'} onClick={saveCoursesSec}>
+                    {savingKey === 'courses_section' ? 'Saving...' : 'Save Courses Section'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Small Eyebrow Label</label>
+                      <input type="text" className="form-input" value={coursesSecForm.eyebrow} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, eyebrow: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Section Heading</label>
+                      <input type="text" className="form-input" value={coursesSecForm.title} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Section Subtitle</label>
+                    <input type="text" className="form-input" value={coursesSecForm.subtitle} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, subtitle: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">&quot;All Categories&quot; Tab Text</label>
+                      <input type="text" className="form-input" value={coursesSecForm.allTabLabel} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, allTabLabel: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Course Card Link Text</label>
+                      <input type="text" className="form-input" value={coursesSecForm.learnMoreLabel} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, learnMoreLabel: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">&quot;Coming Soon&quot; Badge Text</label>
+                      <input type="text" className="form-input" value={coursesSecForm.comingSoonBadge} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, comingSoonBadge: e.target.value })} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Bottom CTA Button Text</label>
+                      <input type="text" className="form-input" value={coursesSecForm.buttonText} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, buttonText: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Bottom CTA Button Link</label>
+                      <input type="text" className="form-input" value={coursesSecForm.buttonLink} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, buttonLink: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 5. COURSE HIGHLIGHTS */}
+            {show('highlights') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>5. Course Highlights Section &amp; Cards</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit section heading and each highlight card&apos;s title, description, and image.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'highlights_section'} onClick={saveHighlightsSec}>
+                    {savingKey === 'highlights_section' ? 'Saving...' : 'Save Section Header'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border)' }}>
+                  <div>
+                    <label className="form-label">Eyebrow</label>
+                    <input type="text" className="form-input" value={highlightsSecForm.eyebrow} onChange={(e) => setHighlightsSecForm({ ...highlightsSecForm, eyebrow: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Heading</label>
+                    <input type="text" className="form-input" value={highlightsSecForm.title} onChange={(e) => setHighlightsSecForm({ ...highlightsSecForm, title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Subtitle</label>
+                    <input type="text" className="form-input" value={highlightsSecForm.subtitle} onChange={(e) => setHighlightsSecForm({ ...highlightsSecForm, subtitle: e.target.value })} />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gap: '14px', marginBottom: '20px' }}>
+                  {highlightsList.map((hl, idx) => (
+                    <div key={hl.id || idx} style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <strong>Highlight Card #{idx + 1}</strong>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === `hl-${hl.id}`} onClick={() => handleSaveHighlightItem(hl)}>
+                            {savingKey === `hl-${hl.id}` ? 'Saving...' : 'Save Card'}
+                          </button>
+                          {!String(hl.id).startsWith('hh-') && (
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={savingKey === `hl-del-${hl.id}`} onClick={() => handleDeleteHighlight(hl)} style={{ color: '#dc2626' }}>
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                        <div>
+                          <label className="form-label">Card Title</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={hl.title || ''}
+                            onChange={(e) => {
+                              const next = [...highlightsList];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              setHighlightsList(next);
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label className="form-label">Order</label>
+                          <input
+                            type="number"
+                            className="form-input"
+                            value={hl.order ?? idx + 1}
+                            onChange={(e) => {
+                              const next = [...highlightsList];
+                              next[idx] = { ...next[idx], order: Number(e.target.value) };
+                              setHighlightsList(next);
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="form-label">Description</label>
+                        <textarea
+                          rows={2}
+                          className="form-textarea"
+                          value={hl.description || ''}
+                          onChange={(e) => {
+                            const next = [...highlightsList];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            setHighlightsList(next);
+                          }}
+                        />
+                      </div>
+                      <ImageField
+                        label="Card Image URL"
+                        value={hl.imageUrl || ''}
+                        onChange={(val) => {
+                          const next = [...highlightsList];
+                          next[idx] = { ...next[idx], imageUrl: val };
+                          setHighlightsList(next);
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddHighlight} style={{ padding: '16px', border: '1px dashed #94a3b8', borderRadius: '10px', display: 'grid', gap: '10px' }}>
+                  <strong>+ Add New Highlight Card</strong>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                    <input type="text" required className="form-input" placeholder="Card Title" value={newHighlight.title} onChange={(e) => setNewHighlight({ ...newHighlight, title: e.target.value })} />
+                    <input type="number" className="form-input" placeholder="Order" value={newHighlight.order} onChange={(e) => setNewHighlight({ ...newHighlight, order: Number(e.target.value) })} />
+                  </div>
+                  <textarea rows={2} className="form-textarea" placeholder="Description" value={newHighlight.description} onChange={(e) => setNewHighlight({ ...newHighlight, description: e.target.value })} />
+                  <ImageField label="Image URL" value={newHighlight.imageUrl} onChange={(val) => setNewHighlight({ ...newHighlight, imageUrl: val })} />
+                  <div>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={savingKey === 'hl-new'}>
+                      {savingKey === 'hl-new' ? 'Adding...' : '+ Add Highlight Card'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* 6. NEWSLETTER SECTION */}
+            {show('newsletter') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>6. Newsletter Section</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Eyebrow, heading, description, input placeholder, subscribe button text, and privacy note.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'newsletter'} onClick={saveNewsletter}>
+                    {savingKey === 'newsletter' ? 'Saving...' : 'Save Newsletter Section'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Eyebrow</label>
+                      <input type="text" className="form-input" value={newsletterForm.eyebrow} onChange={(e) => setNewsletterForm({ ...newsletterForm, eyebrow: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Heading</label>
+                      <input type="text" className="form-input" value={newsletterForm.title} onChange={(e) => setNewsletterForm({ ...newsletterForm, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Description</label>
+                    <textarea rows={2} className="form-textarea" value={newsletterForm.description} onChange={(e) => setNewsletterForm({ ...newsletterForm, description: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Email Input Placeholder</label>
+                      <input type="text" className="form-input" value={newsletterForm.placeholder} onChange={(e) => setNewsletterForm({ ...newsletterForm, placeholder: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Subscribe Button Text</label>
+                      <input type="text" className="form-input" value={newsletterForm.buttonText} onChange={(e) => setNewsletterForm({ ...newsletterForm, buttonText: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Privacy Note Text</label>
+                    <input type="text" className="form-input" value={newsletterForm.privacyText} onChange={(e) => setNewsletterForm({ ...newsletterForm, privacyText: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Subscription Confirmation Message</label>
+                    <input type="text" className="form-input" value={newsletterForm.successMessage} onChange={(e) => setNewsletterForm({ ...newsletterForm, successMessage: e.target.value })} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 7. CORPORATE CTA */}
+            {show('corporate') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>7. Private &amp; Corporate Group Training CTA</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Dark banner card above FAQs.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'corporate'} onClick={saveCorporate}>
+                    {savingKey === 'corporate' ? 'Saving...' : 'Save Corporate CTA'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gap: '14px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Eyebrow</label>
+                      <input type="text" className="form-input" value={corporateForm.eyebrow} onChange={(e) => setCorporateForm({ ...corporateForm, eyebrow: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Heading</label>
+                      <input type="text" className="form-input" value={corporateForm.title} onChange={(e) => setCorporateForm({ ...corporateForm, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Description</label>
+                    <textarea rows={2} className="form-textarea" value={corporateForm.description} onChange={(e) => setCorporateForm({ ...corporateForm, description: e.target.value })} />
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label className="form-label">Button Text</label>
+                      <input type="text" className="form-input" value={corporateForm.buttonText} onChange={(e) => setCorporateForm({ ...corporateForm, buttonText: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="form-label">Button Link</label>
+                      <input type="text" className="form-input" value={corporateForm.buttonLink} onChange={(e) => setCorporateForm({ ...corporateForm, buttonLink: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 8. FAQS SECTION */}
+            {show('faqs') && (
+              <div className="booking-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>8. Frequently Asked Questions (FAQs)</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit section heading and add, edit, or remove FAQ questions &amp; answers.</p>
+                  </div>
+                  <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'faq_section'} onClick={saveFaqSec}>
+                    {savingKey === 'faq_section' ? 'Saving...' : 'Save FAQ Header'}
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border)' }}>
+                  <div>
+                    <label className="form-label">Eyebrow</label>
+                    <input type="text" className="form-input" value={faqSecForm.eyebrow} onChange={(e) => setFaqSecForm({ ...faqSecForm, eyebrow: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="form-label">Heading</label>
+                    <input type="text" className="form-input" value={faqSecForm.title} onChange={(e) => setFaqSecForm({ ...faqSecForm, title: e.target.value })} />
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gap: '12px', marginBottom: '20px' }}>
+                  {faqsList.map((faq, idx) => (
+                    <div key={faq.id || idx} style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                        <strong>FAQ #{idx + 1}</strong>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === `faq-${faq.id}`} onClick={() => handleSaveFaqItem(faq)}>
+                            {savingKey === `faq-${faq.id}` ? 'Saving...' : 'Save FAQ'}
+                          </button>
+                          {!String(faq.id).startsWith('faq-') && (
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={savingKey === `faq-del-${faq.id}`} onClick={() => handleDeleteFaq(faq)} style={{ color: '#dc2626' }}>
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={faq.q || ''}
+                          onChange={(e) => {
+                            const next = [...faqsList];
+                            next[idx] = { ...next[idx], q: e.target.value };
+                            setFaqsList(next);
+                          }}
+                        />
+                        <input
+                          type="number"
+                          className="form-input"
+                          value={faq.order ?? idx + 1}
+                          onChange={(e) => {
+                            const next = [...faqsList];
+                            next[idx] = { ...next[idx], order: Number(e.target.value) };
+                            setFaqsList(next);
+                          }}
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        className="form-textarea"
+                        value={faq.a || ''}
+                        onChange={(e) => {
+                          const next = [...faqsList];
+                          next[idx] = { ...next[idx], a: e.target.value };
+                          setFaqsList(next);
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddFaq} style={{ padding: '16px', border: '1px dashed #94a3b8', borderRadius: '10px', display: 'grid', gap: '10px' }}>
+                  <strong>+ Add New FAQ</strong>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                    <input type="text" required className="form-input" placeholder="Question" value={newFaq.q} onChange={(e) => setNewFaq({ ...newFaq, q: e.target.value })} />
+                    <input type="number" className="form-input" placeholder="Order" value={newFaq.order} onChange={(e) => setNewFaq({ ...newFaq, order: Number(e.target.value) })} />
+                  </div>
+                  <textarea rows={2} required className="form-textarea" placeholder="Answer" value={newFaq.a} onChange={(e) => setNewFaq({ ...newFaq, a: e.target.value })} />
+                  <div>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={savingKey === 'faq-new'}>
+                      {savingKey === 'faq-new' ? 'Adding...' : '+ Add FAQ'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

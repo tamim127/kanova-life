@@ -9,7 +9,11 @@ const LocationsPage = lazy(() => import('./pages/LocationsPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'));
 const PolicyPage = lazy(() => import('./pages/PolicyPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
 const ScheduleManagerPage = lazy(() => import('./pages/ScheduleManagerPage'));
+const HomeManagerPage = lazy(() => import('./pages/HomeManagerPage'));
 
 function parseRoute() {
   const pathname = window.location.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '').toLowerCase();
@@ -23,8 +27,12 @@ function parseRoute() {
   if (r.startsWith('locations')) return 'locations';
   if (r.startsWith('blog-detail')) return 'blog-detail';
   if (r.startsWith('blog')) return 'blog';
+  if (r.startsWith('about')) return 'about';
+  if (r.startsWith('contact')) return 'contact';
+  if (r.startsWith('feedback')) return 'feedback';
   if (r.startsWith('policy')) return 'policy';
   if (r.startsWith('schedule-manager')) return 'schedule-manager';
+  if (r.startsWith('home-manager')) return 'home-manager';
   return 'home';
 }
 
@@ -43,7 +51,7 @@ export default function App() {
       const rawHash = window.location.hash.substring(1); // e.g. /book?courseId=...
       const [hPath, hQuery] = rawHash.split('?');
       const cleanPath = (hPath || '/').replace(/\.html$/, '') || '/';
-      if (!cleanPath.toLowerCase().startsWith('/schedule-manager')) {
+      if (!cleanPath.toLowerCase().startsWith('/schedule-manager') && !cleanPath.toLowerCase().startsWith('/home-manager')) {
         const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
         const cleanUrl = `${cleanPath}${mergedQuery}`;
         window.history.replaceState({}, '', cleanUrl);
@@ -51,6 +59,8 @@ export default function App() {
       }
     } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/schedule-manager') {
       window.history.replaceState({}, '', `/#/schedule-manager${window.location.search || ''}`);
+    } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/home-manager') {
+      window.history.replaceState({}, '', `/#/home-manager${window.location.search || ''}`);
     } else if (window.location.pathname.endsWith('.html')) {
       const cleanPath = window.location.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
       window.history.replaceState({}, '', `${cleanPath}${window.location.search || ''}`);
@@ -76,8 +86,8 @@ export default function App() {
           e.preventDefault();
           let targetPath = '/';
           let targetSearch = '';
-          if (rawHref.startsWith('#/')) {
-            const stripped = rawHref.substring(1);
+          if (rawHref.startsWith('#/') || rawHref.startsWith('/#/')) {
+            const stripped = rawHref.startsWith('/#/') ? rawHref.substring(2) : rawHref.substring(1);
             const [p, q] = stripped.split('?');
             targetPath = p ? (p.startsWith('/') ? p : `/${p}`) : '/';
             targetSearch = q ? `?${q}` : '';
@@ -86,7 +96,7 @@ export default function App() {
             targetPath = (cleanPath && cleanPath !== 'home' && cleanPath !== 'index') ? `/${cleanPath}` : '/';
             targetSearch = url.search || '';
           }
-          const nextUrl = targetPath.toLowerCase().startsWith('/schedule-manager')
+          const nextUrl = (targetPath.toLowerCase().startsWith('/schedule-manager') || targetPath.toLowerCase().startsWith('/home-manager'))
             ? `/#${targetPath}${targetSearch}`
             : `${targetPath}${targetSearch}`;
           if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
@@ -121,10 +131,18 @@ export default function App() {
         return <BlogPage />;
       case 'blog-detail':
         return <BlogDetailPage key={routeKey} />;
+      case 'about':
+        return <AboutPage />;
+      case 'contact':
+        return <ContactPage />;
+      case 'feedback':
+        return <FeedbackPage />;
       case 'policy':
         return <PolicyPage />;
       case 'schedule-manager':
         return <ScheduleManagerPage />;
+      case 'home-manager':
+        return <HomeManagerPage />;
       case 'home':
       default:
         return <HomePage />;

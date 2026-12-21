@@ -132,18 +132,49 @@ class WixClient {
     return fallback;
   }
 
+  // --- STORE PRODUCTS LIVE PRICING ---
+  async getStoreProductsPriceMap() {
+    const byId = {};
+    const byName = {};
+    try {
+      const res = await this.fetchApi('/stores/v3/products/query', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: { cursorPaging: { limit: 100 } }
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        (data.products || []).forEach(p => {
+          const rawAmount = p?.actualPriceRange?.minValue?.amount ?? p?.variantsInfo?.variants?.[0]?.price?.actualPrice?.amount;
+          const amount = Number(rawAmount);
+          if (Number.isFinite(amount)) {
+            if (p.id) byId[p.id] = amount;
+            if (p.name) byName[p.name.trim().toLowerCase()] = amount;
+          }
+        });
+      }
+    } catch (e) {
+      console.warn('Error fetching live Store product prices:', e);
+    }
+    return { byId, byName };
+  }
+
   // --- COURSES ---
   async getCourses() {
     try {
-      const res = await this.fetchApi('/wix-data/v2/items/query', {
-        method: 'POST',
-        body: JSON.stringify({
-          dataCollectionId: 'Courses',
-          query: {
-            paging: { limit: 100 }
-          }
-        })
-      });
+      const [res, priceMap] = await Promise.all([
+        this.fetchApi('/wix-data/v2/items/query', {
+          method: 'POST',
+          body: JSON.stringify({
+            dataCollectionId: 'Courses',
+            query: {
+              paging: { limit: 100 }
+            }
+          })
+        }),
+        this.getStoreProductsPriceMap()
+      ]);
       if (res.ok) {
         const data = await res.json();
         if (data.dataItems && data.dataItems.length > 0) {
@@ -151,6 +182,11 @@ class WixClient {
             const d = item.data || {};
             const rawImg = d.image || d.imageUrl;
             const rawTitle = d.title || d.name || '';
+            const storeId = this.resolveStoreProductId({ id: item.id, slug: d.slug, title: rawTitle });
+            const liveStorePrice =
+              (storeId && priceMap.byId[storeId] !== undefined) ? priceMap.byId[storeId]
+              : (rawTitle && priceMap.byName[rawTitle.trim().toLowerCase()] !== undefined) ? priceMap.byName[rawTitle.trim().toLowerCase()]
+              : d.price;
             const isRecert = (rawTitle.toLowerCase().includes('recert')) ||
                              ((item.id || '').toLowerCase().includes('recert'));
             const isBlended = (rawTitle.toLowerCase().includes('blended')) ||
@@ -167,6 +203,8 @@ class WixClient {
               id: item.id,
               _id: item.id,
               ...d,
+              price: liveStorePrice,
+              storeProductId: storeId || d.storeProductId,
               onlineHours: defaultOnlineHours,
               inPersonHours: defaultInPersonHours,
               prerequisites: d.prerequisites || defaultPrereq,
@@ -842,7 +880,10 @@ class WixClient {
         { id: 'ql-2', title: 'All Courses', linkUrl: '/courses', order: 2 },
         { id: 'ql-3', title: 'Training Locations', linkUrl: '/locations', order: 3 },
         { id: 'ql-4', title: 'First Aid Blog', linkUrl: '/blog', order: 4 },
-        { id: 'ql-5', title: 'Policy', linkUrl: '/policy', order: 5 }
+        { id: 'ql-5', title: 'About Us', linkUrl: '/about', order: 5 },
+        { id: 'ql-6', title: 'Contact Us', linkUrl: '/contact', order: 6 },
+        { id: 'ql-7', title: 'Feedback', linkUrl: '/feedback', order: 7 },
+        { id: 'ql-8', title: 'Policy', linkUrl: '/policy', order: 8 }
       ],
       certificationsHeading: 'Certifications',
       certifications: [
@@ -853,6 +894,57 @@ class WixClient {
       ],
       copyright: '© 2026 Kanova Life Safety & Training. Canadian Red Cross Training Partner.'
     };
+  }
+
+  // --- CONTACT & FEEDBACK SUBMISSIONS ---
+  async submitContactForm(formData) {
+    const payload = {
+      name: (formData.name || '').trim(),
+      email: (formData.email || '').trim(),
+      phone: (formData.phone || '').trim(),
+      subject: (formData.subject || '').trim(),
+      message: (formData.message || '').trim(),
+      recipientEmail: 'contact@kanovalife.ca',
+      submittedAt: new Date().toISOString()
+    };
+    const res = await this.fetchApi('/wix-data/v2/items', {
+      method: 'POST',
+      body: JSON.stringify({
+        dataCollectionId: 'ContactSubmissions',
+        dataItem: { data: payload }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.dataItem?.id) {
+      throw new Error(data?.message || 'Unable to submit your message right now. Please try again.');
+    }
+    return data.dataItem;
+  }
+
+  async submitFeedbackForm(formData) {
+    const payload = {
+      name: (formData.name || '').trim(),
+      email: (formData.email || '').trim(),
+      courseTaken: (formData.courseTaken || '').trim(),
+      rating: Number(formData.rating) || 5,
+      experience: (formData.experience || '').trim(),
+      wouldRecommend: (formData.wouldRecommend || 'Yes').trim(),
+      comments: (formData.comments || '').trim(),
+      recipientEmail: 'feedback@kanovalife.ca',
+      submittedAt: new Date().toISOString()
+    };
+    const res = await this.fetchApi('/wix-data/v2/items', {
+      method: 'POST',
+      body: JSON.stringify({
+        dataCollectionId: 'FeedbackSubmissions',
+        dataItem: { data: payload }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.dataItem?.id) {
+      throw new Error(data?.message || 'Unable to submit your feedback right now. Please try again.');
+    }
+    return data.dataItem;
   }
 
   // --- PAGE CONTENT CMS ---
@@ -896,7 +988,20 @@ class WixClient {
           subtitle: "As a Canadian Red Cross Training Partner, our first aid courses are WSIB approved in Ontario, so your certification meets workplace safety requirements with confidence.",
           imageUrl: "https://static.wixstatic.com/media/0ec70773d1ca4891a636a4623e110cc9.jpg",
           buttonText: "Book a Course →",
-          buttonLink: "/courses"
+          buttonLink: "/courses",
+          points: JSON.stringify({
+            badgeIcon: "🛡️",
+            secondaryButtonText: "View Locations",
+            secondaryButtonLink: "/locations"
+          })
+        },
+        trustbar: {
+          points: JSON.stringify([
+            { icon: "🏅", label: "Red Cross Certified", sub: "Valid for 3 years" },
+            { icon: "🛡️", label: "WSIB Approved", sub: "Meets Ontario requirements" },
+            { icon: "📍", label: "3 Communities", sub: "Thunder Bay & region" },
+            { icon: "📅", label: "Easy Online Booking", sub: "Pick your date & time" }
+          ])
         },
         about: {
           eyebrow: "ABOUT KANOVA LIFE",
@@ -906,6 +1011,23 @@ class WixClient {
           buttonText: "Browse Upcoming Sessions →",
           buttonLink: "/courses",
           points: "✓ WSIB-compliant workplace first aid training\n✓ Interactive, hands-on classroom practice with manikins & AED trainers\n✓ Serving Thunder Bay, Nipigon, Terrace Bay and surrounding areas"
+        },
+        courses_section: {
+          eyebrow: "OUR COURSES & PROGRAMS",
+          title: "Master Life-Saving Skills",
+          subtitle: "Explore our 7 specialized training categories certified by the Canadian Red Cross.",
+          buttonText: "View All 7 Categories & Detailed Schedules →",
+          buttonLink: "/courses",
+          points: JSON.stringify({
+            allTabLabel: "All Categories",
+            learnMoreLabel: "Learn More →",
+            comingSoonBadge: "Coming Soon"
+          })
+        },
+        highlights_section: {
+          eyebrow: "QUALITY TRAINING",
+          title: "Course Highlights",
+          subtitle: "Why thousands of Northern Ontario professionals trust our programs."
         },
         corporate: {
           eyebrow: "PRIVATE & CORPORATE TRAINING",
@@ -917,7 +1039,17 @@ class WixClient {
         newsletter: {
           eyebrow: "STAY INFORMED & SAVE",
           title: "Subscribe to Our Newsletter",
-          description: "Stay up to date with upcoming First Aid & CPR course schedules in Thunder Bay, safety tips, workplace compliance updates, and exclusive discount codes directly to your inbox."
+          description: "Stay up to date with upcoming First Aid & CPR course schedules in Thunder Bay, safety tips, workplace compliance updates, and exclusive discount codes directly to your inbox.",
+          subtitle: "Enter your email address...",
+          buttonText: "Subscribe →",
+          points: JSON.stringify({
+            privacyText: "We respect your privacy. Unsubscribe anytime with one click.",
+            successMessage: "🎉 Thank you for subscribing! You will receive our latest course updates and offers."
+          })
+        },
+        faq_section: {
+          eyebrow: "COMMON QUESTIONS",
+          title: "Frequently Asked Questions"
         }
       };
     }
@@ -972,6 +1104,92 @@ class WixClient {
         attendance: {
           title: "Attendance, Certification & Privacy",
           description: "To receive your Canadian Red Cross certification (valid for 3 years for First Aid/CPR or 1 year for BLS), participants must achieve 100% attendance, demonstrate all required practical skills, and score at least 75% on the written evaluation. Personal registration information is used solely for course administration and Canadian Red Cross certification issuance."
+        }
+      };
+    }
+
+    if (pageKey === 'about') {
+      return {
+        hero: {
+          eyebrow: "ABOUT KANOVA LIFE",
+          title: "Because every life deserves a prepared community.",
+          subtitle: "An emergency does not discriminate. It does not consider where you live, what you do, or how far you are from professional help. The knowledge and confidence to act in those critical moments should be within everyone's reach.\n\nThat belief is at the heart of Kanova Life."
+        },
+        story: {
+          eyebrow: "OUR STORY",
+          title: "Born in Northwestern Ontario",
+          description: "Born in Northwestern Ontario, Kanova Life Safety & Training was established with a purpose that goes beyond conventional first aid education. We aspire to bridge the gap between the need for life-saving knowledge and the opportunity to acquire it, particularly in communities where distance and limited resources can stand in the way.\n\nWe believe that safety education is not a privilege reserved for those with convenient access to it, but an essential foundation for a stronger society."
+        },
+        purpose: {
+          eyebrow: "OUR APPROACH",
+          title: "Education with a Human Purpose",
+          description: "Behind every participant is a story. A parent who wants to protect their family. A young person preparing for their first job. An employee looking out for their colleagues. A community member who wants to be there when someone needs help.\n\nAt Kanova Life, we recognize the significance of each of these journeys. Our commitment is to create a learning experience where knowledge becomes confidence, confidence becomes action, and action has the potential to preserve life.\n\nWe measure the value of our work not merely by the certificates earned, but by the preparedness individuals carry with them long after leaving our classroom."
+        },
+        north: {
+          eyebrow: "NORTHWESTERN ONTARIO",
+          title: "Rooted in the North. Committed to Everyone.",
+          description: "Northwestern Ontario is defined by its remarkable geography, diverse cultures and resilient communities. Yet, its vast distances can present unique challenges in accessing essential services.\n\nOur ambition is to bring safety education closer to where people live and work, extending meaningful learning opportunities beyond urban boundaries while respecting the identity, culture and individual needs of every community we serve."
+        },
+        mission: {
+          title: "Our Mission",
+          description: "To make life-saving education accessible, meaningful and empowering, equipping individuals and communities with the competence and confidence to act when it matters most."
+        },
+        vision: {
+          title: "Our Vision",
+          description: "A future in which geography is no barrier to preparedness, knowledge inspires action, and every community has the opportunity to build a safer tomorrow."
+        },
+        values: {
+          eyebrow: "OUR CORE VALUES",
+          title: "What Defines Us",
+          points: "Humanity before everything. Every life holds equal value.\nAccessibility without compromise. Distance should never determine opportunity.\nExcellence with integrity. Professionalism is a responsibility, not simply a promise.\nEducation with empathy. Every learner deserves patience, respect and encouragement.\nGrowth with purpose. Our success should contribute to the well-being of the communities we serve."
+        },
+        closing: {
+          title: "More than training. A commitment to life.",
+          description: "At Kanova Life, we may never witness the moment when someone uses the skills they learned with us. But knowing that our work could make a difference in a moment that matters is the very reason we do what we do.\n\nBecause somewhere, someday, what you learn today could mean everything to someone else.",
+          buttonText: "Explore Our Courses →",
+          buttonLink: "/courses"
+        }
+      };
+    }
+
+    if (pageKey === 'contact') {
+      return {
+        hero: {
+          eyebrow: "GET IN TOUCH",
+          title: "Contact Kanova Life",
+          subtitle: "Have questions about our First Aid, CPR/AED, or group training programs? Reach out to our team and we will get back to you promptly."
+        },
+        phoneBox: {
+          title: "Contact Number",
+          description: "",
+          subtitle: "Our business contact number"
+        },
+        emailBox: {
+          title: "Email",
+          description: "contact@kanovalife.ca",
+          subtitle: "Send us your questions anytime"
+        },
+        form: {
+          title: "Send Us a Message",
+          subtitle: "Fill out the form below and your inquiry will be sent directly to our team at contact@kanovalife.ca.",
+          buttonText: "Send Message →",
+          description: "Thank you for contacting Kanova Life! Your inquiry has been received and forwarded to our team at contact@kanovalife.ca. We will get back to you shortly."
+        }
+      };
+    }
+
+    if (pageKey === 'feedback') {
+      return {
+        hero: {
+          eyebrow: "YOUR VOICE MATTERS",
+          title: "Share Your Training Feedback",
+          subtitle: "We value your experience with Kanova Life Safety & Training. Please share your thoughts to help us continue serving our communities."
+        },
+        form: {
+          title: "Course & Service Feedback Form",
+          subtitle: "All feedback is reviewed directly by our team at feedback@kanovalife.ca.",
+          buttonText: "Submit Feedback →",
+          description: "Thank you for your feedback! Your response has been received by our team at feedback@kanovalife.ca. We truly appreciate you taking the time to help us improve."
         }
       };
     }
@@ -1892,6 +2110,120 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
       })
     });
     return res.ok;
+  }
+
+  parseSectionJson(val, fallback = {}) {
+    if (!val) return fallback;
+    if (typeof val === 'object') return val;
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === 'object' ? parsed : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async upsertPageContentSection(pageKey, sectionKey, fields, existingId = null) {
+    const cleanData = {
+      pageKey,
+      sectionKey,
+      eyebrow: fields.eyebrow ?? '',
+      badge: fields.badge ?? '',
+      title: fields.title ?? '',
+      subtitle: fields.subtitle ?? '',
+      description: fields.description ?? '',
+      imageUrl: fields.imageUrl ?? '',
+      buttonText: fields.buttonText ?? '',
+      buttonLink: fields.buttonLink ?? '',
+      points: fields.points ?? ''
+    };
+    const isUpdate = Boolean(existingId && !String(existingId).startsWith('default-'));
+    const endpoint = isUpdate ? `/wix-data/v2/items/${existingId}` : '/wix-data/v2/items';
+    const method = isUpdate ? 'PUT' : 'POST';
+    const res = await this.fetchMemberApi(endpoint, {
+      method,
+      body: JSON.stringify({
+        dataCollectionId: 'PageContent',
+        dataItem: {
+          ...(isUpdate ? { id: existingId } : {}),
+          data: cleanData
+        }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || `Failed to save ${sectionKey} section.`);
+    return data?.dataItem || { id: existingId, data: cleanData };
+  }
+
+  async saveHomeHighlight(item) {
+    const isUpdate = Boolean(item.id && !String(item.id).startsWith('hh-'));
+    const cleanData = {
+      title: (item.title || '').trim(),
+      description: (item.description || '').trim(),
+      imageUrl: (item.imageUrl || '').trim(),
+      order: Number(item.order) || 1
+    };
+    const endpoint = isUpdate ? `/wix-data/v2/items/${item.id}` : '/wix-data/v2/items';
+    const method = isUpdate ? 'PUT' : 'POST';
+    const res = await this.fetchMemberApi(endpoint, {
+      method,
+      body: JSON.stringify({
+        dataCollectionId: 'HomeHighlights',
+        dataItem: {
+          ...(isUpdate ? { id: item.id } : {}),
+          data: cleanData
+        }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Failed to save highlight card.');
+    return data?.dataItem;
+  }
+
+  async deleteHomeHighlight(id) {
+    const res = await this.fetchMemberApi(`/wix-data/v2/items/${id}?dataCollectionId=HomeHighlights`, {
+      method: 'DELETE'
+    });
+    if (!res.ok && res.status !== 404) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.message || 'Failed to delete highlight card.');
+    }
+    return true;
+  }
+
+  async saveFAQ(item) {
+    const isUpdate = Boolean(item.id && !String(item.id).startsWith('faq-'));
+    const cleanData = {
+      question: (item.q || item.question || '').trim(),
+      answer: (item.a || item.answer || '').trim(),
+      order: Number(item.order) || 1
+    };
+    const endpoint = isUpdate ? `/wix-data/v2/items/${item.id}` : '/wix-data/v2/items';
+    const method = isUpdate ? 'PUT' : 'POST';
+    const res = await this.fetchMemberApi(endpoint, {
+      method,
+      body: JSON.stringify({
+        dataCollectionId: 'FAQs',
+        dataItem: {
+          ...(isUpdate ? { id: item.id } : {}),
+          data: cleanData
+        }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Failed to save FAQ.');
+    return data?.dataItem;
+  }
+
+  async deleteFAQ(id) {
+    const res = await this.fetchMemberApi(`/wix-data/v2/items/${id}?dataCollectionId=FAQs`, {
+      method: 'DELETE'
+    });
+    if (!res.ok && res.status !== 404) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.message || 'Failed to delete FAQ.');
+    }
+    return true;
   }
 
   interpolateLocationEmail(template, vars = {}) {

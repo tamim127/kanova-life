@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense, lazy } from 'react';
 import wixClient from '../wixClient';
+
+const ManagerLoginCard = lazy(() => import('../components/ManagerLoginCard'));
 
 function formatDisplayDate(dateKey) {
   if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey;
@@ -339,71 +341,24 @@ export default function ScheduleManagerPage() {
 
   if (!session) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0b1329', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-        <div style={{ background: '#fff', borderRadius: '16px', padding: '36px', maxWidth: '420px', width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}>
-          <div style={{ marginBottom: '18px' }}>
-            <a href="/" style={{ display: 'inline-block', marginBottom: '12px', textDecoration: 'none' }} title="Go to Kanova Life Home">
-              <img src="/images/logo.png" alt="Kanova Life" style={{ height: '40px', width: 'auto', display: 'block' }} />
-            </a>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              Course Schedule Manager
-            </h1>
-          </div>
-          <p style={{ color: '#64748b', fontSize: '0.92rem', marginBottom: '24px', lineHeight: 1.5 }}>
-            Protected admin area. Sign in with your authorized Wix account to manage course dates, venues, capacities, and location emails.
-          </p>
-          <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: '14px' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Admin Email *</label>
-              <input
-                type="email"
-                required
-                className="form-input"
-                placeholder="admin@example.com"
-                value={loginEmail}
-                onChange={e => setLoginEmail(e.target.value)}
-              />
-            </div>
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: '6px' }}>Password *</label>
-              <input
-                type="password"
-                required
-                className="form-input"
-                placeholder="Enter your password"
-                value={loginPassword}
-                onChange={e => setLoginPassword(e.target.value)}
-              />
-            </div>
-            {loginError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#dc2626', padding: '10px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '16px' }}>
-                {loginError}
-              </div>
-            )}
-            {loginInfo && (
-              <div style={{ background: '#f0fdf4', border: '1px solid #86efac', color: '#166534', padding: '10px 12px', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 600, marginBottom: '16px' }}>
-                {loginInfo}
-              </div>
-            )}
-            <button type="submit" className="btn btn-primary btn-block" disabled={loggingIn || sendingReset} style={{ padding: '12px', fontWeight: 700 }}>
-              {loggingIn ? 'Verifying with Wix...' : 'Sign In Securely'}
-            </button>
-            <div style={{ marginTop: '12px', textAlign: 'center' }}>
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                disabled={sendingReset || loggingIn}
-                style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.86rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', padding: '4px 8px' }}
-              >
-                {sendingReset ? 'Sending reset link...' : 'Forgot / Set Password?'}
-              </button>
-            </div>
-          </form>
-          <div style={{ marginTop: '18px', textAlign: 'center' }}>
-            <a href="/" style={{ fontSize: '0.85rem', color: '#64748b', textDecoration: 'none', fontWeight: 600 }}>← Back to Website</a>
-          </div>
-        </div>
-      </div>
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#0b1329' }} />}>
+        <ManagerLoginCard
+          title="Course Schedule Manager"
+          description="Protected admin area. Sign in with your authorized Wix account to manage course dates, venues, capacities, and location emails."
+          switchHref="/#/home-manager"
+          switchLabel="🏠 Home Page Manager →"
+          loginEmail={loginEmail}
+          setLoginEmail={setLoginEmail}
+          loginPassword={loginPassword}
+          setLoginPassword={setLoginPassword}
+          loginError={loginError}
+          loginInfo={loginInfo}
+          loggingIn={loggingIn}
+          sendingReset={sendingReset}
+          onSubmit={handleLogin}
+          onForgotPassword={handleForgotPassword}
+        />
+      </Suspense>
     );
   }
 
@@ -419,7 +374,25 @@ export default function ScheduleManagerPage() {
             Protected ({session.email})
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <a
+            href="/#/home-manager"
+            style={{
+              background: '#1e293b',
+              color: '#fff',
+              border: '1px solid #475569',
+              padding: '7px 14px',
+              borderRadius: '6px',
+              fontSize: '0.85rem',
+              textDecoration: 'none',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            🏠 Home Page Manager
+          </a>
           <a href="/" style={{ color: '#94a3b8', fontSize: '0.9rem', textDecoration: 'none', fontWeight: 600 }}>← View Live Website</a>
           <button type="button" onClick={handleLogout} style={{ background: '#334155', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
             Sign Out

@@ -28,6 +28,16 @@ export default function Navbar({ activePage = 'home' }) {
               Blog
             </a>
           </li>
+          <li>
+            <a href="/about" className={`nav-link ${activePage === 'about' ? 'active' : ''}`}>
+              About Us
+            </a>
+          </li>
+          <li>
+            <a href="/contact" className={`nav-link ${activePage === 'contact' ? 'active' : ''}`}>
+              Contact Us
+            </a>
+          </li>
         </ul>
         <div className="nav-actions">
           <a href="/courses" className="btn btn-primary">

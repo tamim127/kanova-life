@@ -17,12 +17,19 @@ export default function Footer() {
   const brand = footer?.brand;
   const locations = footer?.locations;
   const rawQuickLinks = Array.isArray(footer?.quickLinks) ? footer.quickLinks : [];
-  const hasPolicyLink = rawQuickLinks.some(
-    q => (q.linkUrl || '').toLowerCase().includes('/policy') || (q.title || '').toLowerCase() === 'policy'
-  );
-  const quickLinks = hasPolicyLink
-    ? rawQuickLinks
-    : [...rawQuickLinks, { id: 'ql-policy', title: 'Policy', linkUrl: '/policy' }];
+  const requiredQuickLinks = [
+    { id: 'ql-about', title: 'About Us', linkUrl: '/about' },
+    { id: 'ql-contact', title: 'Contact Us', linkUrl: '/contact' },
+    { id: 'ql-feedback', title: 'Feedback', linkUrl: '/feedback' },
+    { id: 'ql-policy', title: 'Policy', linkUrl: '/policy' }
+  ];
+  const quickLinks = [...rawQuickLinks];
+  requiredQuickLinks.forEach(req => {
+    const exists = quickLinks.some(
+      q => (q.linkUrl || '').toLowerCase().includes(req.linkUrl) || (q.title || '').toLowerCase() === req.title.toLowerCase()
+    );
+    if (!exists) quickLinks.push(req);
+  });
 
   const resolveCertLink = (item) => {
     if (item?.linkUrl) return item.linkUrl;

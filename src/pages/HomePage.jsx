@@ -52,7 +52,7 @@ export default function HomePage() {
         localStorage.setItem('wix_subscribers', JSON.stringify(subs));
       }
     } catch (err) { }
-    setNewsletterMsg('🎉 Thank you for subscribing! You will receive our latest course updates and offers.');
+    setNewsletterMsg(newsletterExtra.successMessage || '🎉 Thank you for subscribing! You will receive our latest course updates and offers.');
     setNewsletterEmail('');
   };
 
@@ -61,10 +61,33 @@ export default function HomePage() {
   };
 
   const defaultContent = wixClient.getDefaultPageContent('home');
-  const hero = pageContent.hero || defaultContent.hero;
-  const about = pageContent.about || defaultContent.about;
-  const corporate = pageContent.corporate || defaultContent.corporate;
-  const newsletter = pageContent.newsletter || defaultContent.newsletter;
+  const hero = { ...defaultContent.hero, ...(pageContent.hero || {}) };
+  const heroExtra = wixClient.parseSectionJson(hero.points, {
+    badgeIcon: '🛡️',
+    secondaryButtonText: 'View Locations',
+    secondaryButtonLink: '/locations'
+  });
+
+  const trustBarSection = pageContent.trustbar || defaultContent.trustbar;
+  const defaultTrustItems = wixClient.parseSectionJson(defaultContent.trustbar.points, []);
+  const parsedTrustItems = wixClient.parseSectionJson(trustBarSection?.points, defaultTrustItems);
+  const trustItems = Array.isArray(parsedTrustItems) && parsedTrustItems.length ? parsedTrustItems : defaultTrustItems;
+
+  const about = { ...defaultContent.about, ...(pageContent.about || {}) };
+  const coursesSec = { ...defaultContent.courses_section, ...(pageContent.courses_section || {}) };
+  const coursesExtra = wixClient.parseSectionJson(coursesSec.points, {
+    allTabLabel: 'All Categories',
+    learnMoreLabel: 'Learn More →',
+    comingSoonBadge: 'Coming Soon'
+  });
+  const highlightsSec = { ...defaultContent.highlights_section, ...(pageContent.highlights_section || {}) };
+  const corporate = { ...defaultContent.corporate, ...(pageContent.corporate || {}) };
+  const newsletter = { ...defaultContent.newsletter, ...(pageContent.newsletter || {}) };
+  const newsletterExtra = wixClient.parseSectionJson(newsletter.points, {
+    privacyText: 'We respect your privacy. Unsubscribe anytime with one click.',
+    successMessage: '🎉 Thank you for subscribing! You will receive our latest course updates and offers.'
+  });
+  const faqSec = { ...defaultContent.faq_section, ...(pageContent.faq_section || {}) };
 
   const displayedList = courses.length ? courses : wixClient.getDefaultCourses();
   const displayedHighlights = highlights.length ? highlights : wixClient.getDefaultHomeHighlights();
@@ -100,7 +123,7 @@ export default function HomePage() {
           <div className="container">
             <div className="hero-content">
               <div className="pill-badge">
-                <span>🛡️</span> {(hero.badge || "Canadian Red Cross Training Partner").replace(/^🛡️\s*/, '')}
+                <span>{heroExtra.badgeIcon || '🛡️'}</span> {(hero.badge || "Canadian Red Cross Training Partner").replace(/^🛡️\s*/, '')}
               </div>
               <h1 className="hero-title">
                 {hero.title || "WSIB Approved First Aid Training in Thunder Bay"}
@@ -112,7 +135,9 @@ export default function HomePage() {
                 <a href={hero.buttonLink || "/courses"} className="btn btn-primary btn-lg">
                   {hero.buttonText || "Book a Course →"}
                 </a>
-                <a href="/locations" className="btn btn-outline btn-lg">View Locations</a>
+                <a href={heroExtra.secondaryButtonLink || "/locations"} className="btn btn-outline btn-lg">
+                  {heroExtra.secondaryButtonText || "View Locations"}
+                </a>
               </div>
             </div>
           </div>
@@ -121,34 +146,15 @@ export default function HomePage() {
         {/* Trust Stats Floating Bar */}
         <div className="trust-bar">
           <div className="trust-grid">
-            <div className="trust-item">
-              <div className="trust-icon">🏅</div>
-              <div>
-                <div className="trust-label">Red Cross Certified</div>
-                <div className="trust-sub">Valid for 3 years</div>
+            {trustItems.map((item, idx) => (
+              <div key={idx} className="trust-item">
+                <div className="trust-icon">{item.icon || '🏅'}</div>
+                <div>
+                  <div className="trust-label">{item.label}</div>
+                  <div className="trust-sub">{item.sub}</div>
+                </div>
               </div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon">🛡️</div>
-              <div>
-                <div className="trust-label">WSIB Approved</div>
-                <div className="trust-sub">Meets Ontario requirements</div>
-              </div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon">📍</div>
-              <div>
-                <div className="trust-label">3 Communities</div>
-                <div className="trust-sub">Thunder Bay &amp; region</div>
-              </div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon">📅</div>
-              <div>
-                <div className="trust-label">Easy Online Booking</div>
-                <div className="trust-sub">Pick your date &amp; time</div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
@@ -189,9 +195,9 @@ export default function HomePage() {
         <section className="section" id="courses">
           <div className="container">
             <div className="section-header">
-              <p className="section-eyebrow">OUR COURSES &amp; PROGRAMS</p>
-              <h2 className="section-title">Master Life-Saving Skills</h2>
-              <p className="section-desc">Explore our 7 specialized training categories certified by the Canadian Red Cross.</p>
+              <p className="section-eyebrow">{coursesSec.eyebrow || "OUR COURSES & PROGRAMS"}</p>
+              <h2 className="section-title">{coursesSec.title || "Master Life-Saving Skills"}</h2>
+              <p className="section-desc">{coursesSec.subtitle || "Explore our 7 specialized training categories certified by the Canadian Red Cross."}</p>
             </div>
 
             {/* Category Filter Tabs */}
@@ -202,7 +208,7 @@ export default function HomePage() {
                   className={`category-tab ${activeCategory === 'all' ? 'active' : ''}`}
                   onClick={() => setActiveCategory('all')}
                 >
-                  All Categories
+                  {coursesExtra.allTabLabel || "All Categories"}
                 </button>
                 {categories.map(cat => (
                   <button
@@ -235,7 +241,7 @@ export default function HomePage() {
                       <div className="category-title-row">
                         <h3 className="category-title">
                           <span>{cat.isComingSoon ? '⏳' : '📋'}</span> {cat.name}
-                          {cat.isComingSoon && <span className="badge-soon">Coming Soon</span>}
+                          {cat.isComingSoon && <span className="badge-soon">{coursesExtra.comingSoonBadge || 'Coming Soon'}</span>}
                         </h3>
                       </div>
                     </div>
@@ -243,7 +249,7 @@ export default function HomePage() {
                       {catCourses.map(course => {
                         const title = course.title || course.name;
                         const price = Number(course.price) || 0;
-                        const badge = course.badge || (course.isComingSoon ? 'Coming Soon' : 'Certified');
+                        const badge = course.badge || (course.isComingSoon ? (coursesExtra.comingSoonBadge || 'Coming Soon') : 'Certified');
                         const img = wixClient.resolveImageUrl(course.image || course.imageUrl, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png');
                         const linkId = course.id || course.slug;
 
@@ -264,7 +270,7 @@ export default function HomePage() {
                                   ${price.toFixed(2)}
                                 </span>
                                 <span className="course-link">
-                                  Learn More &rarr;
+                                  {coursesExtra.learnMoreLabel || 'Learn More →'}
                                 </span>
                               </div>
                             </div>
@@ -278,8 +284,8 @@ export default function HomePage() {
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '48px' }}>
-              <a href="/courses" className="btn btn-primary btn-lg">
-                View All 7 Categories &amp; Detailed Schedules &rarr;
+              <a href={coursesSec.buttonLink || "/courses"} className="btn btn-primary btn-lg">
+                {coursesSec.buttonText || "View All 7 Categories & Detailed Schedules →"}
               </a>
             </div>
           </div>
@@ -289,9 +295,9 @@ export default function HomePage() {
         <section className="section" style={{ background: '#fff' }}>
           <div className="container">
             <div className="section-header">
-              <p className="section-eyebrow">QUALITY TRAINING</p>
-              <h2 className="section-title">Course Highlights</h2>
-              <p className="section-desc">Why thousands of Northern Ontario professionals trust our programs.</p>
+              <p className="section-eyebrow">{highlightsSec.eyebrow || "QUALITY TRAINING"}</p>
+              <h2 className="section-title">{highlightsSec.title || "Course Highlights"}</h2>
+              <p className="section-desc">{highlightsSec.subtitle || "Why thousands of Northern Ontario professionals trust our programs."}</p>
             </div>
             <div className="highlights-grid home-highlights-grid">
               {displayedHighlights.map((hl, idx) => (
@@ -332,13 +338,13 @@ export default function HomePage() {
                     <input
                       type="email"
                       className="newsletter-input"
-                      placeholder="Enter your email address..."
+                      placeholder={newsletter.subtitle || "Enter your email address..."}
                       value={newsletterEmail}
                       onChange={(e) => setNewsletterEmail(e.target.value)}
                       required
                     />
                     <button type="submit" className="btn btn-primary btn-lg newsletter-btn">
-                      <span>Subscribe</span> &rarr;
+                      {newsletter.buttonText || "Subscribe →"}
                     </button>
                   </div>
                   {newsletterMsg && (
@@ -348,7 +354,7 @@ export default function HomePage() {
                   )}
                 </form>
                 <p className="newsletter-privacy">
-                  <span>🔒</span> We respect your privacy. Unsubscribe anytime with one click.
+                  <span>🔒</span> {newsletterExtra.privacyText || "We respect your privacy. Unsubscribe anytime with one click."}
                 </p>
               </div>
             </div>
@@ -379,8 +385,8 @@ export default function HomePage() {
         <section className="section" style={{ background: '#fff' }}>
           <div className="container">
             <div className="section-header">
-              <p className="section-eyebrow">COMMON QUESTIONS</p>
-              <h2 className="section-title">Frequently Asked Questions</h2>
+              <p className="section-eyebrow">{faqSec.eyebrow || "COMMON QUESTIONS"}</p>
+              <h2 className="section-title">{faqSec.title || "Frequently Asked Questions"}</h2>
             </div>
             <div className="faq-list">
               {displayedFaqs.map((faq, i) => {
