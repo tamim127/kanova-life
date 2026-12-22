@@ -132,15 +132,18 @@ class WixClient {
     return fallback;
   }
 
-  // --- STORE PRODUCTS LIVE PRICING ---
+  // --- STORE PRODUCTS LIVE PRICING, NAME & IMAGE ---
   async getStoreProductsPriceMap() {
     const byId = {};
     const byName = {};
+    const productsById = {};
+    const productsByName = {};
     try {
       const res = await this.fetchApi('/stores/v3/products/query', {
         method: 'POST',
         body: JSON.stringify({
-          query: { cursorPaging: { limit: 100 } }
+          query: { cursorPaging: { limit: 100 } },
+          fields: ['MEDIA_ITEMS_INFO']
         })
       });
       if (res.ok) {
@@ -148,16 +151,35 @@ class WixClient {
         (data.products || []).forEach(p => {
           const rawAmount = p?.actualPriceRange?.minValue?.amount ?? p?.variantsInfo?.variants?.[0]?.price?.actualPrice?.amount;
           const amount = Number(rawAmount);
-          if (Number.isFinite(amount)) {
-            if (p.id) byId[p.id] = amount;
-            if (p.name) byName[p.name.trim().toLowerCase()] = amount;
+          const hasPrice = Number.isFinite(amount);
+          const storeName = (p?.name || '').trim();
+          const rawMedia =
+            p?.media?.main?.image ||
+            p?.media?.main?.url ||
+            p?.media?.itemsInfo?.items?.[0]?.image ||
+            p?.media?.itemsInfo?.items?.[0]?.url ||
+            '';
+          const storeImageUrl = rawMedia ? this.resolveImageUrl(rawMedia, '') : '';
+          const entry = {
+            price: hasPrice ? amount : undefined,
+            name: storeName || undefined,
+            imageUrl: storeImageUrl || undefined
+          };
+          if (p.id) {
+            if (hasPrice) byId[p.id] = amount;
+            productsById[p.id] = entry;
+          }
+          if (storeName) {
+            const key = storeName.toLowerCase();
+            if (hasPrice) byName[key] = amount;
+            productsByName[key] = entry;
           }
         });
       }
     } catch (e) {
       console.warn('Error fetching live Store product prices:', e);
     }
-    return { byId, byName };
+    return { byId, byName, productsById, productsByName };
   }
 
   // --- COURSES ---
@@ -183,33 +205,44 @@ class WixClient {
             const rawImg = d.imageUrl || d.image;
             const rawTitle = d.title || d.name || '';
             const storeId = this.resolveStoreProductId({ id: item.id, slug: d.slug, title: rawTitle });
+            const storeProduct =
+              (storeId && priceMap.productsById?.[storeId]) ||
+              (rawTitle && priceMap.productsByName?.[rawTitle.trim().toLowerCase()]) ||
+              null;
             const liveStorePrice =
               (storeId && priceMap.byId[storeId] !== undefined) ? priceMap.byId[storeId]
               : (rawTitle && priceMap.byName[rawTitle.trim().toLowerCase()] !== undefined) ? priceMap.byName[rawTitle.trim().toLowerCase()]
               : d.price;
-            const isRecert = (rawTitle.toLowerCase().includes('recert')) ||
+            const syncedTitle = storeProduct?.name || rawTitle;
+            const fallbackCmsImage = this.resolveImageUrl(rawImg, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png');
+            const syncedImageUrl = storeProduct?.imageUrl || fallbackCmsImage;
+            const isRecert = (syncedTitle.toLowerCase().includes('recert')) ||
                              ((item.id || '').toLowerCase().includes('recert'));
-            const isBlended = (rawTitle.toLowerCase().includes('blended')) ||
+            const isBlended = (syncedTitle.toLowerCase().includes('blended')) ||
                               ((d.format || '').toLowerCase().includes('blended')) ||
                               ((item.id || '').toLowerCase().includes('blended'));
             const defaultPrereq = isRecert
               ? 'Must hold a current, unexpired Canadian Red Cross certification on the date of training.'
               : 'None.';
             const defaultOnlineHours = d.onlineHours || (isBlended
-              ? (rawTitle.toLowerCase().includes('cpr') && !rawTitle.toLowerCase().includes('first aid') ? '2-4 hours' : '4-8 hours')
+              ? (syncedTitle.toLowerCase().includes('cpr') && !syncedTitle.toLowerCase().includes('first aid') ? '2-4 hours' : '4-8 hours')
               : '0 hours (In-Person Only)');
             const defaultInPersonHours = d.inPersonHours || (d.duration || (isBlended ? '8 hours (In-Class)' : 'Full Day'));
             return {
               id: item.id,
               _id: item.id,
               ...d,
+              title: syncedTitle,
+              name: syncedTitle,
               price: liveStorePrice,
               storeProductId: storeId || d.storeProductId,
+              storeSyncedName: Boolean(storeProduct?.name),
+              storeSyncedImage: Boolean(storeProduct?.imageUrl),
               onlineHours: defaultOnlineHours,
               inPersonHours: defaultInPersonHours,
               prerequisites: d.prerequisites || defaultPrereq,
               image: d.image,
-              imageUrl: this.resolveImageUrl(rawImg, 'https://static.wixstatic.com/media/81bfa3_d1fc6328dd324165ae51ca91c020adbd~mv2.png')
+              imageUrl: syncedImageUrl
             };
           });
         }

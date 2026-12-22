@@ -959,7 +959,7 @@ export default function HomeManagerPage() {
                     <div>
                       <h3 style={{ fontSize: '1.08rem', fontWeight: 800, margin: 0 }}>Course Cards ({coursesList.length})</h3>
                       <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: '2px 0 0' }}>
-                        Edit course titles, badges, images, categories, descriptions, and prerequisites. Course prices sync automatically from <strong>Wix Dashboard → Catalog → Store Products</strong>.
+                        Course <strong>Name</strong>, <strong>Price</strong>, and <strong>Image</strong> (when set in Store) sync automatically from <strong>Wix Dashboard → Catalog → Store Products</strong>. Edit badges, categories, descriptions, and fallback images below.
                       </p>
                     </div>
                     <select
@@ -1019,12 +1019,23 @@ export default function HomeManagerPage() {
                           </div>
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
                             <div>
-                              <label className="form-label">Course Title</label>
+                              <label className="form-label">
+                                Course Title{' '}
+                                {course.storeSyncedName && (
+                                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '1px 6px', borderRadius: '4px', marginLeft: '4px' }}>
+                                    Synced from Wix Store
+                                  </span>
+                                )}
+                              </label>
                               <input
                                 type="text"
                                 className="form-input"
+                                readOnly={Boolean(course.storeSyncedName)}
+                                style={course.storeSyncedName ? { background: '#e2e8f0', color: '#334155', cursor: 'not-allowed' } : undefined}
+                                title={course.storeSyncedName ? 'Update this course name in Wix Dashboard → Catalog → Store Products' : undefined}
                                 value={course.title || ''}
                                 onChange={(e) => {
+                                  if (course.storeSyncedName) return;
                                   const next = [...coursesList];
                                   next[idx] = { ...next[idx], title: e.target.value };
                                   setCoursesList(next);
@@ -1134,7 +1145,7 @@ export default function HomeManagerPage() {
                             />
                           </div>
                           <ImageField
-                            label="Course Card Image"
+                            label={course.storeSyncedImage ? 'Course Card Image (Synced from Wix Store)' : 'Course Card Image (Fallback — or add in Wix Store Products)'}
                             value={course.imageUrl || ''}
                             onChange={(val) => {
                               const next = [...coursesList];
