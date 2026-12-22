@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import wixClient from '../wixClient';
 
 const ManagerLoginCard = lazy(() => import('../components/ManagerLoginCard'));
@@ -16,30 +16,87 @@ const MEDIA_PRESETS = [
 
 function ImageField({ label, value, onChange }) {
   const previewSrc = wixClient.resolveImageUrl(value, '');
+  const fileInputRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState('');
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setUploadError('');
+    setUploadSuccess('');
+    try {
+      const uploadedUrl = await wixClient.uploadMediaFile(file);
+      onChange(uploadedUrl);
+      setUploadSuccess('Uploaded to Wix Media! Click Save below to update the CMS.');
+    } catch (err) {
+      setUploadError(err.message || 'Image upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div>
       <label className="form-label">{label}</label>
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div style={{ flex: 1, minWidth: '240px', display: 'grid', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              style={{ display: 'none' }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              style={{ fontWeight: 600 }}
+            >
+              {uploading ? 'Uploading to Wix Media...' : '📁 Upload from Computer'}
+            </button>
+            <select
+              className="form-select"
+              style={{ flex: 1, minWidth: '180px' }}
+              value=""
+              disabled={uploading}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setUploadError('');
+                  setUploadSuccess('');
+                  onChange(e.target.value);
+                }
+              }}
+            >
+              <option value="">Or pick from existing site images...</option>
+              {MEDIA_PRESETS.map((m) => (
+                <option key={m.url} value={m.url}>{m.label}</option>
+              ))}
+            </select>
+          </div>
           <input
             type="text"
             className="form-input"
             placeholder="https://static.wixstatic.com/media/... or /images/..."
             value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <select
-            className="form-select"
-            value=""
             onChange={(e) => {
-              if (e.target.value) onChange(e.target.value);
+              setUploadError('');
+              setUploadSuccess('');
+              onChange(e.target.value);
             }}
-          >
-            <option value="">Or pick from existing site images...</option>
-            {MEDIA_PRESETS.map((m) => (
-              <option key={m.url} value={m.url}>{m.label}</option>
-            ))}
-          </select>
+          />
+          {uploadError && (
+            <div style={{ fontSize: '0.82rem', color: '#dc2626', fontWeight: 500 }}>{uploadError}</div>
+          )}
+          {uploadSuccess && (
+            <div style={{ fontSize: '0.82rem', color: '#15803d', fontWeight: 600 }}>{uploadSuccess}</div>
+          )}
         </div>
         {previewSrc && (
           <div style={{ width: '96px', height: '72px', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden', background: '#f8fafc', flexShrink: 0 }}>
@@ -98,6 +155,9 @@ export default function HomeManagerPage() {
     buttonText: '',
     buttonLink: '/courses'
   });
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [coursesList, setCoursesList] = useState([]);
+  const [courseFilterCat, setCourseFilterCat] = useState('all');
   const [highlightsSecForm, setHighlightsSecForm] = useState({
     eyebrow: '',
     title: '',
@@ -133,10 +193,11 @@ export default function HomeManagerPage() {
     setLoading(true);
     try {
       const defaults = wixClient.getDefaultPageContent('home');
-      const [pc, hl, fq] = await Promise.all([
+      const [pc, hl, fq, crs] = await Promise.all([
         wixClient.getPageContent('home'),
         wixClient.getHomeHighlights(),
-        wixClient.getFAQs()
+        wixClient.getFAQs(),
+        wixClient.getCourses()
       ]);
 
       const ids = {};
@@ -195,6 +256,10 @@ export default function HomeManagerPage() {
         buttonText: cs.buttonText || '',
         buttonLink: cs.buttonLink || '/courses'
       });
+
+      const loadedCourses = crs && crs.length ? crs : wixClient.getDefaultCourses();
+      setCoursesList(loadedCourses);
+      setCategoriesList(wixClient.getCategories(loadedCourses, csExtra.categories));
 
       const hs = { ...defaults.highlights_section, ...(pc.highlights_section || {}) };
       setHighlightsSecForm({
@@ -344,9 +409,32 @@ export default function HomeManagerPage() {
     points: JSON.stringify({
       allTabLabel: coursesSecForm.allTabLabel,
       learnMoreLabel: coursesSecForm.learnMoreLabel,
-      comingSoonBadge: coursesSecForm.comingSoonBadge
+      comingSoonBadge: coursesSecForm.comingSoonBadge,
+      categories: categoriesList.map((cat, idx) => ({
+        id: cat.id,
+        name: (cat.name || '').trim(),
+        shortName: (cat.shortName || '').trim(),
+        isComingSoon: Boolean(cat.isComingSoon),
+        note: (cat.note || '').trim(),
+        order: idx + 1
+      }))
     })
-  }, 'Courses & Programs Section');
+  }, 'Courses & Categories Section');
+
+  const saveCourseItem = async (course) => {
+    setSavingKey(`course-${course.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.saveCourse(course);
+      const refreshed = await wixClient.getCourses();
+      if (refreshed && refreshed.length) setCoursesList(refreshed);
+      setStatusMsg({ type: 'success', text: `Saved course "${course.title}" to Wix CMS! Changes are live on Home & Courses pages.` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || `Failed to save course "${course.title}".` });
+    } finally {
+      setSavingKey('');
+    }
+  };
 
   const saveHighlightsSec = () => saveSection('highlights_section', {
     eyebrow: highlightsSecForm.eyebrow,
@@ -505,7 +593,7 @@ export default function HomeManagerPage() {
     { key: 'hero', label: '1. Hero' },
     { key: 'trustbar', label: '2. Trust Bar' },
     { key: 'about', label: '3. About' },
-    { key: 'courses', label: '4. Courses Header' },
+    { key: 'courses', label: '4. Courses & Categories' },
     { key: 'highlights', label: '5. Highlights' },
     { key: 'newsletter', label: '6. Newsletter' },
     { key: 'corporate', label: '7. Group CTA' },
@@ -752,16 +840,16 @@ export default function HomeManagerPage() {
               </div>
             )}
 
-            {/* 4. COURSES SECTION HEADER & BUTTONS */}
+            {/* 4. COURSES SECTION HEADER, CATEGORIES & COURSE CARDS */}
             {show('courses') && (
               <div className="booking-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>4. Courses &amp; Programs Section Labels</h2>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Section headings, small filter tab/card button texts, and bottom CTA button.</p>
+                    <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>4. Courses &amp; Programs (Labels, Categories &amp; Cards)</h2>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit section headings, the 7 category tabs &amp; headings, and individual course cards.</p>
                   </div>
                   <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'courses_section'} onClick={saveCoursesSec}>
-                    {savingKey === 'courses_section' ? 'Saving...' : 'Save Courses Section'}
+                    {savingKey === 'courses_section' ? 'Saving...' : 'Save Labels & Categories'}
                   </button>
                 </div>
                 <div style={{ display: 'grid', gap: '14px' }}>
@@ -802,6 +890,260 @@ export default function HomeManagerPage() {
                       <label className="form-label">Bottom CTA Button Link</label>
                       <input type="text" className="form-input" value={coursesSecForm.buttonLink} onChange={(e) => setCoursesSecForm({ ...coursesSecForm, buttonLink: e.target.value })} />
                     </div>
+                  </div>
+                </div>
+
+                {/* CATEGORY TABS & HEADINGS EDITOR */}
+                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1.08rem', fontWeight: 800, margin: 0 }}>Category Tabs &amp; Section Headings ({categoriesList.length})</h3>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: '2px 0 0' }}>Edit the pill tab names and category headings shown on the Home &amp; Courses pages.</p>
+                    </div>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'courses_section'} onClick={saveCoursesSec}>
+                      {savingKey === 'courses_section' ? 'Saving...' : 'Save Categories'}
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                    {categoriesList.map((cat, idx) => (
+                      <div key={cat.id} style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '8px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--secondary)' }}>Category #{idx + 1}</span>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(cat.isComingSoon)}
+                              onChange={(e) => {
+                                const next = [...categoriesList];
+                                next[idx] = { ...next[idx], isComingSoon: e.target.checked };
+                                setCategoriesList(next);
+                              }}
+                            />
+                            Coming Soon
+                          </label>
+                        </div>
+                        <div>
+                          <label className="form-label">Tab Pill Label</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={cat.shortName || ''}
+                            onChange={(e) => {
+                              const next = [...categoriesList];
+                              next[idx] = { ...next[idx], shortName: e.target.value };
+                              setCategoriesList(next);
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label className="form-label">Category Section Heading</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={cat.name || ''}
+                            onChange={(e) => {
+                              const next = [...categoriesList];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              setCategoriesList(next);
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* INDIVIDUAL COURSE CARDS EDITOR */}
+                <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1.08rem', fontWeight: 800, margin: 0 }}>Course Cards ({coursesList.length})</h3>
+                      <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: '2px 0 0' }}>
+                        Edit course titles, badges, images, categories, descriptions, and prerequisites. Course prices sync automatically from <strong>Wix Dashboard → Catalog → Store Products</strong>.
+                      </p>
+                    </div>
+                    <select
+                      className="form-select"
+                      style={{ width: 'auto', minWidth: '220px' }}
+                      value={courseFilterCat}
+                      onChange={(e) => setCourseFilterCat(e.target.value)}
+                    >
+                      <option value="all">Filter: All Categories ({coursesList.length})</option>
+                      {categoriesList.map((c) => (
+                        <option key={c.id} value={c.id}>{c.shortName || c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ display: 'grid', gap: '14px' }}>
+                    {coursesList
+                      .map((course, idx) => ({ course, idx }))
+                      .filter(({ course }) => {
+                        if (courseFilterCat === 'all') return true;
+                        let catId = (course.categoryId || '').trim().toLowerCase();
+                        if (!catId && course.category) {
+                          catId = 'cat-' + course.category.replace(/\s*\(\s*coming\s*soon\s*\)/i, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                        }
+                        return catId === courseFilterCat.toLowerCase();
+                      })
+                      .map(({ course, idx }) => (
+                        <div key={course.id || idx} style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                              <strong>{course.title || `Course #${idx + 1}`}</strong>
+                              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary)', background: '#fee2e2', padding: '2px 8px', borderRadius: '999px' }}>
+                                ${Number(course.price || 0).toFixed(2)} CAD (Wix Store)
+                              </span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(course.isComingSoon)}
+                                  onChange={(e) => {
+                                    const next = [...coursesList];
+                                    next[idx] = { ...next[idx], isComingSoon: e.target.checked };
+                                    setCoursesList(next);
+                                  }}
+                                />
+                                Coming Soon
+                              </label>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                disabled={savingKey === `course-${course.id}`}
+                                onClick={() => saveCourseItem(course)}
+                              >
+                                {savingKey === `course-${course.id}` ? 'Saving...' : 'Save Course'}
+                              </button>
+                            </div>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                            <div>
+                              <label className="form-label">Course Title</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={course.title || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], title: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label">Badge Label (e.g. Blended, Recertification)</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={course.badge || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], badge: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label">Category</label>
+                              <select
+                                className="form-select"
+                                value={course.categoryId || ''}
+                                onChange={(e) => {
+                                  const selectedCat = categoriesList.find((c) => c.id === e.target.value);
+                                  const next = [...coursesList];
+                                  next[idx] = {
+                                    ...next[idx],
+                                    categoryId: e.target.value,
+                                    category: selectedCat ? selectedCat.name : next[idx].category
+                                  };
+                                  setCoursesList(next);
+                                }}
+                              >
+                                {categoriesList.map((c) => (
+                                  <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                            <div>
+                              <label className="form-label">Duration</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={course.duration || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], duration: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label">Format</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={course.format || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], format: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label">Certification</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={course.certification || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], certification: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="form-label">Description</label>
+                            <textarea
+                              rows={2}
+                              className="form-textarea"
+                              value={course.description || ''}
+                              onChange={(e) => {
+                                const next = [...coursesList];
+                                next[idx] = { ...next[idx], description: e.target.value };
+                                setCoursesList(next);
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">Prerequisites</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={course.prerequisites || ''}
+                              onChange={(e) => {
+                                const next = [...coursesList];
+                                next[idx] = { ...next[idx], prerequisites: e.target.value };
+                                setCoursesList(next);
+                              }}
+                            />
+                          </div>
+                          <ImageField
+                            label="Course Card Image"
+                            value={course.imageUrl || ''}
+                            onChange={(val) => {
+                              const next = [...coursesList];
+                              next[idx] = { ...next[idx], imageUrl: val };
+                              setCoursesList(next);
+                            }}
+                          />
+                        </div>
+                      ))}
                   </div>
                 </div>
               </div>

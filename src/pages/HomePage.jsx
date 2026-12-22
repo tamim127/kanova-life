@@ -92,7 +92,7 @@ export default function HomePage() {
   const displayedList = courses.length ? courses : wixClient.getDefaultCourses();
   const displayedHighlights = highlights.length ? highlights : wixClient.getDefaultHomeHighlights();
   const displayedFaqs = faqs.length ? faqs : wixClient.getDefaultFAQs();
-  const categories = wixClient.getCategories(displayedList);
+  const categories = wixClient.getCategories(displayedList, coursesExtra.categories);
 
   const aboutImgRaw = about.imageUrl || '';
   const aboutImg = (!aboutImgRaw || aboutImgRaw.includes('2c3d7b_39839bc5388e4600b74859f9a2c7f3a1~mv2.jpg') || aboutImgRaw === '/images/course-1.jpg')

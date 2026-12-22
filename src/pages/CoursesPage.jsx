@@ -7,15 +7,17 @@ export default function CoursesPage() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [courses, setCourses] = useState([]);
   const [pageContent, setPageContent] = useState(() => wixClient.getDefaultPageContent('courses'));
+  const [homeCoursesExtra, setHomeCoursesExtra] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
     async function loadData() {
       try {
-        const [courseData, contentData] = await Promise.all([
+        const [courseData, contentData, homePc] = await Promise.all([
           wixClient.getCourses(),
-          wixClient.getPageContent('courses')
+          wixClient.getPageContent('courses'),
+          wixClient.getPageContent('home')
         ]);
         if (isMounted) {
           if (courseData && courseData.length) {
@@ -25,6 +27,9 @@ export default function CoursesPage() {
           }
           if (contentData) {
             setPageContent(contentData);
+          }
+          if (homePc?.courses_section?.points) {
+            setHomeCoursesExtra(wixClient.parseSectionJson(homePc.courses_section.points, {}));
           }
         }
       } catch (e) {
@@ -38,7 +43,7 @@ export default function CoursesPage() {
   }, []);
 
   const displayedList = courses.length ? courses : wixClient.getDefaultCourses();
-  const categories = wixClient.getCategories(displayedList);
+  const categories = wixClient.getCategories(displayedList, homeCoursesExtra?.categories);
   const filteredCategories = activeCategory === 'all'
     ? categories
     : categories.filter(c => c.id === activeCategory);

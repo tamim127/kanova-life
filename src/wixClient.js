@@ -180,7 +180,7 @@ class WixClient {
         if (data.dataItems && data.dataItems.length > 0) {
           return data.dataItems.map(item => {
             const d = item.data || {};
-            const rawImg = d.image || d.imageUrl;
+            const rawImg = d.imageUrl || d.image;
             const rawTitle = d.title || d.name || '';
             const storeId = this.resolveStoreProductId({ id: item.id, slug: d.slug, title: rawTitle });
             const liveStorePrice =
@@ -242,6 +242,47 @@ class WixClient {
       })
     });
     return res.json();
+  }
+
+  async saveCourse(course) {
+    const isUpdate = Boolean(course?.id && !String(course.id).startsWith('c-'));
+    const cleanData = {
+      title: (course.title || course.name || '').trim(),
+      slug: (course.slug || '').trim(),
+      badge: (course.badge || '').trim(),
+      categoryId: (course.categoryId || '').trim(),
+      category: (course.category || '').trim(),
+      categoryNote: (course.categoryNote || '').trim(),
+      isComingSoon: Boolean(course.isComingSoon),
+      imageUrl: (course.imageUrl || '').trim(),
+      description: (course.description || '').trim(),
+      duration: (course.duration || '').trim(),
+      format: (course.format || '').trim(),
+      certification: (course.certification || '').trim(),
+      prerequisites: (course.prerequisites || '').trim(),
+      price: Number(course.price) || 0,
+      ...(course.image ? { image: course.image } : {}),
+      ...(course.locations ? { locations: course.locations } : {}),
+      ...(course.availableDates ? { availableDates: course.availableDates } : {}),
+      ...(course.highlights ? { highlights: course.highlights } : {}),
+      ...(course.curriculum ? { curriculum: course.curriculum } : {}),
+      ...(course.level ? { level: course.level } : {})
+    };
+    const endpoint = isUpdate ? `/wix-data/v2/items/${course.id}` : '/wix-data/v2/items';
+    const method = isUpdate ? 'PUT' : 'POST';
+    const res = await this.fetchMemberApi(endpoint, {
+      method,
+      body: JSON.stringify({
+        dataCollectionId: 'Courses',
+        dataItem: {
+          ...(isUpdate ? { id: course.id } : {}),
+          data: cleanData
+        }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Failed to save course.');
+    return data?.dataItem;
   }
 
   async deleteCourse(id) {
@@ -1290,7 +1331,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     ];
   }
 
-  getCategories(courses = []) {
+  getCategories(courses = [], categoryOverrides = null) {
     const baseCategories = [
       {
         id: "cat-intermediate",
@@ -1337,32 +1378,52 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
       }
     ];
 
-    if (!courses || !courses.length) {
-      return baseCategories;
-    }
-
     const result = [...baseCategories];
     const existingIds = new Set(baseCategories.map(c => c.id.toLowerCase().trim()));
 
-    courses.forEach(c => {
-      let rawCat = (c.category || '').trim();
-      let cleanCat = rawCat.replace(/\s*\(\s*coming\s*soon\s*\)/i, '').trim();
-      let catId = (c.categoryId || '').trim().toLowerCase();
-      if (!catId && cleanCat) {
-        catId = 'cat-' + cleanCat.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      }
+    if (courses && courses.length) {
+      courses.forEach(c => {
+        let rawCat = (c.category || '').trim();
+        let cleanCat = rawCat.replace(/\s*\(\s*coming\s*soon\s*\)/i, '').trim();
+        let catId = (c.categoryId || '').trim().toLowerCase();
+        if (!catId && cleanCat) {
+          catId = 'cat-' + cleanCat.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        }
 
-      if (catId && !existingIds.has(catId)) {
-        result.push({
-          id: catId,
-          name: cleanCat || rawCat,
-          shortName: cleanCat || rawCat,
-          note: c.categoryNote || '',
-          isComingSoon: !!c.isComingSoon || rawCat.toLowerCase().includes('coming soon')
-        });
-        existingIds.add(catId);
-      }
-    });
+        if (catId && !existingIds.has(catId)) {
+          result.push({
+            id: catId,
+            name: cleanCat || rawCat,
+            shortName: cleanCat || rawCat,
+            note: c.categoryNote || '',
+            isComingSoon: !!c.isComingSoon || rawCat.toLowerCase().includes('coming soon')
+          });
+          existingIds.add(catId);
+        }
+      });
+    }
+
+    if (Array.isArray(categoryOverrides) && categoryOverrides.length > 0) {
+      const overrideMap = new Map();
+      categoryOverrides.forEach((ov, idx) => {
+        const key = (ov?.id || '').trim().toLowerCase();
+        if (key) overrideMap.set(key, { ...ov, _order: Number(ov.order) || idx + 1 });
+      });
+      const merged = result.map((cat, idx) => {
+        const ov = overrideMap.get(cat.id.toLowerCase());
+        if (!ov) return { ...cat, _order: 100 + idx };
+        return {
+          ...cat,
+          name: (ov.name || '').trim() || cat.name,
+          shortName: (ov.shortName || '').trim() || cat.shortName,
+          isComingSoon: typeof ov.isComingSoon === 'boolean' ? ov.isComingSoon : Boolean(cat.isComingSoon),
+          note: ov.note !== undefined ? ov.note : (cat.note || ''),
+          _order: ov._order
+        };
+      });
+      merged.sort((a, b) => a._order - b._order);
+      return merged.map(({ _order, ...rest }) => rest);
+    }
 
     return result;
   }
@@ -2189,6 +2250,76 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
       throw new Error(data?.message || 'Failed to delete highlight card.');
     }
     return true;
+  }
+
+  /**
+   * Upload an image file from the user's computer directly to Wix Media Manager
+   * and return the permanent static.wixstatic.com URL.
+   */
+  async uploadMediaFile(file) {
+    if (!file) throw new Error('No file selected.');
+    const mimeType = file.type || 'image/png';
+    if (!mimeType.startsWith('image/')) {
+      throw new Error('Please choose an image file (PNG, JPG, WebP, etc.).');
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error('Image must be smaller than 10 MB.');
+    }
+
+    const safeName = (file.name || 'upload.png').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
+    const session = this.getMemberSession();
+    let token = session?.accessToken || (await this.getToken());
+
+    let urlRes = await fetch(`${WIX_CONFIG.apiBase}/form-submission-service/v4/submissions/media-upload-url`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        formId: '00000000-0000-0000-0000-000000000000',
+        mimeType,
+        filename: safeName
+      })
+    });
+
+    if (urlRes.status === 401 || urlRes.status === 403) {
+      token = await this.getToken();
+      urlRes = await fetch(`${WIX_CONFIG.apiBase}/form-submission-service/v4/submissions/media-upload-url`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          formId: '00000000-0000-0000-0000-000000000000',
+          mimeType,
+          filename: safeName
+        })
+      });
+    }
+
+    const urlData = await urlRes.json().catch(() => ({}));
+    if (!urlRes.ok || !urlData?.uploadUrl) {
+      throw new Error(urlData?.message || 'Failed to get Wix Media upload URL.');
+    }
+
+    const uploadTarget = `${urlData.uploadUrl}${urlData.uploadUrl.includes('?') ? '&' : '?'}filename=${encodeURIComponent(safeName)}`;
+    const putRes = await fetch(uploadTarget, {
+      method: 'PUT',
+      headers: { 'Content-Type': mimeType },
+      body: file
+    });
+    const putData = await putRes.json().catch(() => ({}));
+    if (!putRes.ok) {
+      throw new Error(putData?.message || 'Failed to upload image to Wix Media.');
+    }
+
+    const mediaUrl = putData?.file?.url || putData?.file?.thumbnailUrl;
+    if (!mediaUrl) {
+      throw new Error('Wix Media did not return an image URL.');
+    }
+    return mediaUrl;
   }
 
   async saveFAQ(item) {
