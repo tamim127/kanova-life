@@ -914,18 +914,23 @@ class WixClient {
 
           return {
             brand: brandItem ? {
+              id: brandItem.id,
               title: brandItem.title || 'Kanova Life',
               description: brandItem.description || '',
-              imageUrl: this.resolveImageUrl(brandItem.image || brandItem.imageUrl, '/images/logo-light.png')
+              imageUrl: this.resolveImageUrl(brandItem.imageUrl || brandItem.image, '/images/logo-light.png')
             } : null,
             locations: locationsItem ? {
+              id: locationsItem.id,
               title: locationsItem.title || 'Locations:',
               description: locationsItem.description || ''
             } : null,
+            quickLinksHeadingId: qHeadingItem ? qHeadingItem.id : null,
             quickLinksHeading: qHeadingItem ? (qHeadingItem.title || 'Quick Links') : 'Quick Links',
             quickLinks,
+            certificationsHeadingId: cHeadingItem ? cHeadingItem.id : null,
             certificationsHeading: cHeadingItem ? (cHeadingItem.title || 'Certifications') : 'Certifications',
             certifications,
+            copyrightId: copyrightItem ? copyrightItem.id : null,
             copyright: copyrightItem ? (copyrightItem.title || copyrightItem.description || '') : ''
           };
         }
@@ -2386,6 +2391,50 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     if (!res.ok && res.status !== 404) {
       const data = await res.json().catch(() => ({}));
       throw new Error(data?.message || 'Failed to delete FAQ.');
+    }
+    return true;
+  }
+
+  async saveFooterItem(item) {
+    const rawId = item.id ? String(item.id) : '';
+    const isUpdate = Boolean(
+      rawId &&
+      !rawId.startsWith('ql-') &&
+      !rawId.startsWith('cert-') &&
+      !rawId.startsWith('default-')
+    );
+    const cleanData = {
+      section: (item.section || '').trim(),
+      title: (item.title || '').trim(),
+      description: (item.description || '').trim(),
+      linkUrl: (item.linkUrl || '').trim(),
+      imageUrl: (item.imageUrl || '').trim(),
+      order: Number(item.order) || 1
+    };
+    const endpoint = isUpdate ? `/wix-data/v2/items/${rawId}` : '/wix-data/v2/items';
+    const method = isUpdate ? 'PUT' : 'POST';
+    const res = await this.fetchMemberApi(endpoint, {
+      method,
+      body: JSON.stringify({
+        dataCollectionId: 'Footer',
+        dataItem: {
+          ...(isUpdate ? { id: rawId } : {}),
+          data: cleanData
+        }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.message || 'Failed to save footer item.');
+    return data?.dataItem;
+  }
+
+  async deleteFooterItem(id) {
+    const res = await this.fetchMemberApi(`/wix-data/v2/items/${id}?dataCollectionId=Footer`, {
+      method: 'DELETE'
+    });
+    if (!res.ok && res.status !== 404) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.message || 'Failed to delete footer item.');
     }
     return true;
   }

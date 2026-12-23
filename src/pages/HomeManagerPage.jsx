@@ -11,7 +11,8 @@ const MEDIA_PRESETS = [
   { label: 'Flexible Learning Icon', url: 'https://static.wixstatic.com/media/81bfa3_b1e1da981c734076a2c8305733190a61~mv2.png' },
   { label: '3-Year Validity Icon', url: 'https://static.wixstatic.com/media/2c3d7b_da911de336714a9cb0e32d5b2cec49b3~mv2.jpg' },
   { label: 'Recertification Icon', url: 'https://static.wixstatic.com/media/2c3d7b_f0327b6872624c5bbb9b7e00a185e1c4~mv2.jpg' },
-  { label: 'Experienced Instructors Icon', url: 'https://static.wixstatic.com/media/2c3d7b_fa9106025dc2418188e9f01cf93c78c4~mv2.jpg' }
+  { label: 'Experienced Instructors Icon', url: 'https://static.wixstatic.com/media/2c3d7b_fa9106025dc2418188e9f01cf93c78c4~mv2.jpg' },
+  { label: 'Kanova Life Light Logo (Footer)', url: '/images/logo-light.png' }
 ];
 
 function ImageField({ label, value, onChange }) {
@@ -189,15 +190,30 @@ export default function HomeManagerPage() {
   const [faqsList, setFaqsList] = useState([]);
   const [newFaq, setNewFaq] = useState({ q: '', a: '', order: 13 });
 
+  // Footer section states
+  const [footerBrand, setFooterBrand] = useState({ id: null, title: 'Kanova Life', description: '', imageUrl: '/images/logo-light.png' });
+  const [footerLocations, setFooterLocations] = useState({ id: null, title: 'Locations:', description: '' });
+  const [footerQuickLinksHeadingId, setFooterQuickLinksHeadingId] = useState(null);
+  const [footerQuickLinksHeading, setFooterQuickLinksHeading] = useState('Quick Links');
+  const [footerQuickLinks, setFooterQuickLinks] = useState([]);
+  const [newQuickLink, setNewQuickLink] = useState({ title: '', linkUrl: '/', order: 9 });
+  const [footerCertsHeadingId, setFooterCertsHeadingId] = useState(null);
+  const [footerCertsHeading, setFooterCertsHeading] = useState('Certifications');
+  const [footerCerts, setFooterCerts] = useState([]);
+  const [newCert, setNewCert] = useState({ title: '', linkUrl: '/courses', order: 5 });
+  const [footerCopyrightId, setFooterCopyrightId] = useState(null);
+  const [footerCopyright, setFooterCopyright] = useState('');
+
   const loadAll = async () => {
     setLoading(true);
     try {
       const defaults = wixClient.getDefaultPageContent('home');
-      const [pc, hl, fq, crs] = await Promise.all([
+      const [pc, hl, fq, crs, ft] = await Promise.all([
         wixClient.getPageContent('home'),
         wixClient.getHomeHighlights(),
         wixClient.getFAQs(),
-        wixClient.getCourses()
+        wixClient.getCourses(),
+        wixClient.getFooterContent()
       ]);
 
       const ids = {};
@@ -305,6 +321,51 @@ export default function HomeManagerPage() {
       const fqArr = fq && fq.length ? fq : wixClient.getDefaultFAQs();
       setFaqsList(fqArr);
       setNewFaq((prev) => ({ ...prev, order: fqArr.length + 1 }));
+
+      const defaultFt = wixClient.getDefaultFooterContent();
+      const ftData = ft || defaultFt;
+      setFooterBrand({
+        id: ftData.brand?.id || null,
+        title: ftData.brand?.title || defaultFt.brand.title,
+        description: ftData.brand?.description ?? defaultFt.brand.description,
+        imageUrl: ftData.brand?.imageUrl || defaultFt.brand.imageUrl
+      });
+      setFooterLocations({
+        id: ftData.locations?.id || null,
+        title: ftData.locations?.title || defaultFt.locations.title,
+        description: ftData.locations?.description ?? defaultFt.locations.description
+      });
+      setFooterQuickLinksHeadingId(ftData.quickLinksHeadingId || null);
+      setFooterQuickLinksHeading(ftData.quickLinksHeading || defaultFt.quickLinksHeading);
+
+      const rawQl = Array.isArray(ftData.quickLinks) && ftData.quickLinks.length
+        ? [...ftData.quickLinks]
+        : [...defaultFt.quickLinks];
+      const requiredQl = [
+        { id: 'ql-about', title: 'About Us', linkUrl: '/about', order: rawQl.length + 1 },
+        { id: 'ql-contact', title: 'Contact Us', linkUrl: '/contact', order: rawQl.length + 2 },
+        { id: 'ql-feedback', title: 'Feedback', linkUrl: '/feedback', order: rawQl.length + 3 },
+        { id: 'ql-policy', title: 'Policy', linkUrl: '/policy', order: rawQl.length + 4 }
+      ];
+      requiredQl.forEach((req) => {
+        const exists = rawQl.some(
+          (q) => (q.linkUrl || '').toLowerCase().includes(req.linkUrl) || (q.title || '').toLowerCase() === req.title.toLowerCase()
+        );
+        if (!exists) rawQl.push(req);
+      });
+      setFooterQuickLinks(rawQl);
+      setNewQuickLink((prev) => ({ ...prev, order: rawQl.length + 1 }));
+
+      setFooterCertsHeadingId(ftData.certificationsHeadingId || null);
+      setFooterCertsHeading(ftData.certificationsHeading || defaultFt.certificationsHeading);
+      const rawCerts = Array.isArray(ftData.certifications) && ftData.certifications.length
+        ? ftData.certifications
+        : defaultFt.certifications;
+      setFooterCerts(rawCerts);
+      setNewCert((prev) => ({ ...prev, order: rawCerts.length + 1 }));
+
+      setFooterCopyrightId(ftData.copyrightId || null);
+      setFooterCopyright(ftData.copyright || defaultFt.copyright);
     } finally {
       setLoading(false);
     }
@@ -565,12 +626,195 @@ export default function HomeManagerPage() {
     }
   };
 
+  const refreshFooter = async () => {
+    const ftData = await wixClient.getFooterContent();
+    if (!ftData) return;
+    if (ftData.brand) {
+      setFooterBrand({
+        id: ftData.brand.id || null,
+        title: ftData.brand.title || 'Kanova Life',
+        description: ftData.brand.description || '',
+        imageUrl: ftData.brand.imageUrl || '/images/logo-light.png'
+      });
+    }
+    if (ftData.locations) {
+      setFooterLocations({
+        id: ftData.locations.id || null,
+        title: ftData.locations.title || 'Locations:',
+        description: ftData.locations.description || ''
+      });
+    }
+    setFooterQuickLinksHeadingId(ftData.quickLinksHeadingId || null);
+    setFooterQuickLinksHeading(ftData.quickLinksHeading || 'Quick Links');
+    const rawQl = Array.isArray(ftData.quickLinks) ? [...ftData.quickLinks] : [];
+    const requiredQl = [
+      { id: 'ql-about', title: 'About Us', linkUrl: '/about', order: rawQl.length + 1 },
+      { id: 'ql-contact', title: 'Contact Us', linkUrl: '/contact', order: rawQl.length + 2 },
+      { id: 'ql-feedback', title: 'Feedback', linkUrl: '/feedback', order: rawQl.length + 3 },
+      { id: 'ql-policy', title: 'Policy', linkUrl: '/policy', order: rawQl.length + 4 }
+    ];
+    requiredQl.forEach((req) => {
+      const exists = rawQl.some(
+        (q) => (q.linkUrl || '').toLowerCase().includes(req.linkUrl) || (q.title || '').toLowerCase() === req.title.toLowerCase()
+      );
+      if (!exists) rawQl.push(req);
+    });
+    setFooterQuickLinks(rawQl);
+    setFooterCertsHeadingId(ftData.certificationsHeadingId || null);
+    setFooterCertsHeading(ftData.certificationsHeading || 'Certifications');
+    setFooterCerts(Array.isArray(ftData.certifications) ? ftData.certifications : []);
+    setFooterCopyrightId(ftData.copyrightId || null);
+    if (ftData.copyright !== undefined) setFooterCopyright(ftData.copyright || '');
+  };
+
+  const handleSaveFooterBrand = async () => {
+    setSavingKey('ft-brand');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        id: footerBrand.id,
+        section: 'brand',
+        title: footerBrand.title,
+        description: footerBrand.description,
+        imageUrl: footerBrand.imageUrl,
+        order: 1
+      });
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: 'Saved Footer Brand & Logo!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save Footer Brand.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleSaveFooterLocations = async () => {
+    setSavingKey('ft-locations');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        id: footerLocations.id,
+        section: 'locations',
+        title: footerLocations.title,
+        description: footerLocations.description,
+        order: 1
+      });
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: 'Saved Footer Locations line!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save Footer Locations.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleSaveFooterHeading = async (kind) => {
+    const isQl = kind === 'quick_links';
+    setSavingKey(isQl ? 'ft-ql-head' : 'ft-cert-head');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        id: isQl ? footerQuickLinksHeadingId : footerCertsHeadingId,
+        section: isQl ? 'heading_quick_links' : 'heading_certifications',
+        title: isQl ? footerQuickLinksHeading : footerCertsHeading,
+        order: 1
+      });
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: `Saved ${isQl ? 'Quick Links' : 'Certifications'} heading!` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save footer heading.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleSaveFooterLink = async (section, item) => {
+    setSavingKey(`ft-link-${item.id || item.title}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        id: item.id,
+        section,
+        title: item.title,
+        linkUrl: item.linkUrl,
+        order: Number(item.order) || 1
+      });
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: `Saved "${item.title}"!` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save footer link.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleAddFooterLink = async (e, section) => {
+    e.preventDefault();
+    const draft = section === 'quick_link' ? newQuickLink : newCert;
+    if (!draft.title.trim()) return;
+    setSavingKey(`ft-add-${section}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        section,
+        title: draft.title,
+        linkUrl: draft.linkUrl || '/',
+        order: Number(draft.order) || 1
+      });
+      await refreshFooter();
+      if (section === 'quick_link') {
+        setNewQuickLink({ title: '', linkUrl: '/', order: footerQuickLinks.length + 2 });
+      } else {
+        setNewCert({ title: '', linkUrl: '/courses', order: footerCerts.length + 2 });
+      }
+      setStatusMsg({ type: 'success', text: `Added "${draft.title}" to Footer!` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to add footer link.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleDeleteFooterLink = async (item) => {
+    if (!window.confirm(`Delete footer link "${item.title}"?`)) return;
+    setSavingKey(`ft-del-${item.id}`);
+    setStatusMsg(null);
+    try {
+      await wixClient.deleteFooterItem(item.id);
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: `Deleted "${item.title}".` });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to delete footer link.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
+  const handleSaveFooterCopyright = async () => {
+    setSavingKey('ft-copyright');
+    setStatusMsg(null);
+    try {
+      await wixClient.saveFooterItem({
+        id: footerCopyrightId,
+        section: 'copyright',
+        title: footerCopyright,
+        order: 1
+      });
+      await refreshFooter();
+      setStatusMsg({ type: 'success', text: 'Saved Footer Copyright text!' });
+    } catch (err) {
+      setStatusMsg({ type: 'error', text: err?.message || 'Failed to save Footer Copyright.' });
+    } finally {
+      setSavingKey('');
+    }
+  };
+
   if (!session) {
     return (
       <Suspense fallback={<div style={{ minHeight: '100vh', background: '#0b1329' }} />}>
         <ManagerLoginCard
           title="Home Page Manager"
-          description="Protected admin area. Sign in with your authorized Wix account to edit every heading, text, button, image, highlight, and FAQ on your Home Page."
+          description="Protected admin area. Sign in with your authorized Wix account to edit every heading, text, button, image, highlight, FAQ, and footer element on your Home Page."
           switchHref="/#/schedule-manager"
           switchLabel="📅 Schedule Manager →"
           loginEmail={loginEmail}
@@ -597,7 +841,8 @@ export default function HomeManagerPage() {
     { key: 'highlights', label: '5. Highlights' },
     { key: 'newsletter', label: '6. Newsletter' },
     { key: 'corporate', label: '7. Group CTA' },
-    { key: 'faqs', label: '8. FAQs' }
+    { key: 'faqs', label: '8. FAQs' },
+    { key: 'footer', label: '9. Footer' }
   ];
 
   const show = (k) => activeSection === 'all' || activeSection === k;
@@ -1452,6 +1697,271 @@ export default function HomeManagerPage() {
                     </button>
                   </div>
                 </form>
+              </div>
+            )}
+
+            {/* 9. FOOTER SECTION */}
+            {show('footer') && (
+              <div className="booking-card">
+                <div style={{ marginBottom: '18px' }}>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>9. Footer Section (Site-Wide)</h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>
+                    Edit every element in the footer: logo, brand description, locations line, Quick Links, Certifications links, and copyright text.
+                  </p>
+                </div>
+
+                {/* 9A. Brand & Logo */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', marginBottom: '16px', display: 'grid', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Brand Logo &amp; Description</strong>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-brand'} onClick={handleSaveFooterBrand}>
+                      {savingKey === 'ft-brand' ? 'Saving...' : 'Save Brand & Logo'}
+                    </button>
+                  </div>
+                  <ImageField
+                    label="Footer Logo Image"
+                    value={footerBrand.imageUrl}
+                    onChange={(val) => setFooterBrand({ ...footerBrand, imageUrl: val })}
+                  />
+                  <div>
+                    <label className="form-label">Logo Alt / Brand Name</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={footerBrand.title}
+                      onChange={(e) => setFooterBrand({ ...footerBrand, title: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">Brand Description</label>
+                    <textarea
+                      rows={2}
+                      className="form-textarea"
+                      value={footerBrand.description}
+                      onChange={(e) => setFooterBrand({ ...footerBrand, description: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                {/* 9B. Locations Line */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', marginBottom: '16px', display: 'grid', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Locations Line</strong>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-locations'} onClick={handleSaveFooterLocations}>
+                      {savingKey === 'ft-locations' ? 'Saving...' : 'Save Locations Line'}
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '10px' }}>
+                    <div>
+                      <label className="form-label">Label</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={footerLocations.title}
+                        onChange={(e) => setFooterLocations({ ...footerLocations, title: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">Locations Text</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={footerLocations.description}
+                        onChange={(e) => setFooterLocations({ ...footerLocations, description: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 9C. Quick Links Column */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', marginBottom: '16px', display: 'grid', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Quick Links Column</strong>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-ql-head'} onClick={() => handleSaveFooterHeading('quick_links')}>
+                      {savingKey === 'ft-ql-head' ? 'Saving...' : 'Save Column Heading'}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="form-label">Column Heading</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={footerQuickLinksHeading}
+                      onChange={(e) => setFooterQuickLinksHeading(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {footerQuickLinks.map((ql, idx) => (
+                      <div key={ql.id || idx} style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Link Title"
+                          value={ql.title || ''}
+                          onChange={(e) => {
+                            const next = [...footerQuickLinks];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setFooterQuickLinks(next);
+                          }}
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="/path"
+                          value={ql.linkUrl || ''}
+                          onChange={(e) => {
+                            const next = [...footerQuickLinks];
+                            next[idx] = { ...next[idx], linkUrl: e.target.value };
+                            setFooterQuickLinks(next);
+                          }}
+                        />
+                        <input
+                          type="number"
+                          className="form-input"
+                          placeholder="Order"
+                          value={ql.order ?? idx + 1}
+                          onChange={(e) => {
+                            const next = [...footerQuickLinks];
+                            next[idx] = { ...next[idx], order: Number(e.target.value) };
+                            setFooterQuickLinks(next);
+                          }}
+                        />
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={savingKey === `ft-link-${ql.id || ql.title}`}
+                            onClick={() => handleSaveFooterLink('quick_link', ql)}
+                          >
+                            {savingKey === `ft-link-${ql.id || ql.title}` ? '...' : 'Save'}
+                          </button>
+                          {!String(ql.id || '').startsWith('ql-') && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={savingKey === `ft-del-${ql.id}`}
+                              onClick={() => handleDeleteFooterLink(ql)}
+                              style={{ color: '#dc2626' }}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <form onSubmit={(e) => handleAddFooterLink(e, 'quick_link')} style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                    <input type="text" required className="form-input" placeholder="New Link Title" value={newQuickLink.title} onChange={(e) => setNewQuickLink({ ...newQuickLink, title: e.target.value })} />
+                    <input type="text" required className="form-input" placeholder="/page-url" value={newQuickLink.linkUrl} onChange={(e) => setNewQuickLink({ ...newQuickLink, linkUrl: e.target.value })} />
+                    <input type="number" className="form-input" placeholder="Order" value={newQuickLink.order} onChange={(e) => setNewQuickLink({ ...newQuickLink, order: Number(e.target.value) })} />
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-add-quick_link'}>
+                      {savingKey === 'ft-add-quick_link' ? 'Adding...' : '+ Add Link'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* 9D. Certifications Column */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', marginBottom: '16px', display: 'grid', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Certifications Column</strong>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-cert-head'} onClick={() => handleSaveFooterHeading('certifications')}>
+                      {savingKey === 'ft-cert-head' ? 'Saving...' : 'Save Column Heading'}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="form-label">Column Heading</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={footerCertsHeading}
+                      onChange={(e) => setFooterCertsHeading(e.target.value)}
+                    />
+                  </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {footerCerts.map((cert, idx) => (
+                      <div key={cert.id || idx} style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Certification Title"
+                          value={cert.title || ''}
+                          onChange={(e) => {
+                            const next = [...footerCerts];
+                            next[idx] = { ...next[idx], title: e.target.value };
+                            setFooterCerts(next);
+                          }}
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="/course-detail?course=..."
+                          value={cert.linkUrl || ''}
+                          onChange={(e) => {
+                            const next = [...footerCerts];
+                            next[idx] = { ...next[idx], linkUrl: e.target.value };
+                            setFooterCerts(next);
+                          }}
+                        />
+                        <input
+                          type="number"
+                          className="form-input"
+                          placeholder="Order"
+                          value={cert.order ?? idx + 1}
+                          onChange={(e) => {
+                            const next = [...footerCerts];
+                            next[idx] = { ...next[idx], order: Number(e.target.value) };
+                            setFooterCerts(next);
+                          }}
+                        />
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={savingKey === `ft-link-${cert.id || cert.title}`}
+                            onClick={() => handleSaveFooterLink('certification', cert)}
+                          >
+                            {savingKey === `ft-link-${cert.id || cert.title}` ? '...' : 'Save'}
+                          </button>
+                          {!String(cert.id || '').startsWith('cert-') && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={savingKey === `ft-del-${cert.id}`}
+                              onClick={() => handleDeleteFooterLink(cert)}
+                              style={{ color: '#dc2626' }}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <form onSubmit={(e) => handleAddFooterLink(e, 'certification')} style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                    <input type="text" required className="form-input" placeholder="New Certification Title" value={newCert.title} onChange={(e) => setNewCert({ ...newCert, title: e.target.value })} />
+                    <input type="text" required className="form-input" placeholder="/course-detail?course=..." value={newCert.linkUrl} onChange={(e) => setNewCert({ ...newCert, linkUrl: e.target.value })} />
+                    <input type="number" className="form-input" placeholder="Order" value={newCert.order} onChange={(e) => setNewCert({ ...newCert, order: Number(e.target.value) })} />
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-add-certification'}>
+                      {savingKey === 'ft-add-certification' ? 'Adding...' : '+ Add Link'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* 9E. Copyright Bar */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Bottom Copyright Text</strong>
+                    <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'ft-copyright'} onClick={handleSaveFooterCopyright}>
+                      {savingKey === 'ft-copyright' ? 'Saving...' : 'Save Copyright'}
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={footerCopyright}
+                    onChange={(e) => setFooterCopyright(e.target.value)}
+                  />
+                </div>
               </div>
             )}
           </div>
