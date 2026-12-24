@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import wixClient from '../wixClient';
+import EmojiIcon, { stripLeadingBadgeIcon } from '../components/EmojiIcon';
 
 const ManagerLoginCard = lazy(() => import('../components/ManagerLoginCard'));
 
@@ -228,9 +229,15 @@ export default function HomeManagerPage() {
         secondaryButtonText: 'View Locations',
         secondaryButtonLink: '/locations'
       });
+      const hasSavedBadgeIcon = Object.prototype.hasOwnProperty.call(hExtra, 'badgeIcon');
+      const loadedBadgeIcon = hasSavedBadgeIcon ? String(hExtra.badgeIcon ?? '').trim() : '🛡️';
+      const loadedBadgeText = stripLeadingBadgeIcon(
+        h.badge !== undefined && h.badge !== null ? h.badge : 'Canadian Red Cross Training Partner',
+        loadedBadgeIcon
+      );
       setHeroForm({
-        badgeIcon: hExtra.badgeIcon || '🛡️',
-        badge: (h.badge || 'Canadian Red Cross Training Partner').replace(/^🛡️\s*/, ''),
+        badgeIcon: loadedBadgeIcon,
+        badge: loadedBadgeText,
         title: h.title || '',
         subtitle: h.subtitle || '',
         imageUrl: h.imageUrl || '',
@@ -432,19 +439,23 @@ export default function HomeManagerPage() {
     }
   };
 
-  const saveHero = () => saveSection('hero', {
-    badge: `${heroForm.badgeIcon || '🛡️'} ${heroForm.badge}`.trim(),
-    title: heroForm.title,
-    subtitle: heroForm.subtitle,
-    imageUrl: heroForm.imageUrl,
-    buttonText: heroForm.buttonText,
-    buttonLink: heroForm.buttonLink,
-    points: JSON.stringify({
-      badgeIcon: heroForm.badgeIcon || '🛡️',
-      secondaryButtonText: heroForm.secondaryButtonText,
-      secondaryButtonLink: heroForm.secondaryButtonLink
-    })
-  }, 'Hero Section');
+  const saveHero = () => {
+    const cleanIcon = String(heroForm.badgeIcon ?? '').trim();
+    const cleanBadge = stripLeadingBadgeIcon(heroForm.badge, cleanIcon);
+    return saveSection('hero', {
+      badge: cleanBadge,
+      title: heroForm.title,
+      subtitle: heroForm.subtitle,
+      imageUrl: heroForm.imageUrl,
+      buttonText: heroForm.buttonText,
+      buttonLink: heroForm.buttonLink,
+      points: JSON.stringify({
+        badgeIcon: cleanIcon,
+        secondaryButtonText: heroForm.secondaryButtonText,
+        secondaryButtonLink: heroForm.secondaryButtonLink
+      })
+    }, 'Hero Section');
+  };
 
   const saveTrustBar = () => saveSection('trustbar', {
     title: 'Trust Bar',
@@ -937,10 +948,24 @@ export default function HomeManagerPage() {
                   </button>
                 </div>
                 <div style={{ display: 'grid', gap: '14px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 190px) 1fr', gap: '12px' }}>
                     <div>
-                      <label className="form-label">Badge Icon</label>
-                      <input type="text" className="form-input" value={heroForm.badgeIcon} onChange={(e) => setHeroForm({ ...heroForm, badgeIcon: e.target.value })} />
+                      <label className="form-label">Badge Icon (Optional)</label>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Empty = no icon"
+                          style={{ fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', inherit" }}
+                          value={heroForm.badgeIcon}
+                          onChange={(e) => setHeroForm({ ...heroForm, badgeIcon: e.target.value })}
+                        />
+                        {heroForm.badgeIcon.trim() && (
+                          <span title="Icon Preview" style={{ width: '36px', height: '36px', borderRadius: '8px', border: '1px solid var(--border)', background: '#f8fafc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <EmojiIcon value={heroForm.badgeIcon} size="20px" />
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div>
                       <label className="form-label">Top Pill Badge Text</label>
@@ -995,17 +1020,26 @@ export default function HomeManagerPage() {
                     <div key={idx} style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', display: 'grid', gap: '10px' }}>
                       <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--secondary)' }}>Box #{idx + 1}</div>
                       <div>
-                        <label className="form-label">Icon / Emoji</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={item.icon || ''}
-                          onChange={(e) => {
-                            const next = [...trustItems];
-                            next[idx] = { ...next[idx], icon: e.target.value };
-                            setTrustItems(next);
-                          }}
-                        />
+                        <label className="form-label">Icon / Emoji (Optional)</label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Empty = no icon"
+                            style={{ fontFamily: "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', inherit" }}
+                            value={item.icon || ''}
+                            onChange={(e) => {
+                              const next = [...trustItems];
+                              next[idx] = { ...next[idx], icon: e.target.value };
+                              setTrustItems(next);
+                            }}
+                          />
+                          {(item.icon || '').trim() && (
+                            <span title="Icon Preview" style={{ width: '36px', height: '36px', borderRadius: '8px', border: '1px solid var(--border)', background: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <EmojiIcon value={item.icon} size="20px" />
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div>
                         <label className="form-label">Label</label>

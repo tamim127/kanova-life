@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import EmojiIcon, { stripLeadingBadgeIcon } from '../components/EmojiIcon';
 import wixClient from '../wixClient';
 
 export default function HomePage() {
@@ -67,6 +68,12 @@ export default function HomePage() {
     secondaryButtonText: 'View Locations',
     secondaryButtonLink: '/locations'
   });
+  const hasHeroIconProp = Object.prototype.hasOwnProperty.call(heroExtra, 'badgeIcon');
+  const heroBadgeIcon = hasHeroIconProp ? String(heroExtra.badgeIcon ?? '').trim() : '🛡️';
+  const heroBadgeText = stripLeadingBadgeIcon(
+    hero.badge !== undefined && hero.badge !== null ? hero.badge : 'Canadian Red Cross Training Partner',
+    heroBadgeIcon
+  );
 
   const trustBarSection = pageContent.trustbar || defaultContent.trustbar;
   const defaultTrustItems = wixClient.parseSectionJson(defaultContent.trustbar.points, []);
@@ -123,7 +130,9 @@ export default function HomePage() {
           <div className="container">
             <div className="hero-content">
               <div className="pill-badge">
-                <span>{heroExtra.badgeIcon || '🛡️'}</span> {(hero.badge || "Canadian Red Cross Training Partner").replace(/^🛡️\s*/, '')}
+                {heroBadgeIcon && <EmojiIcon value={heroBadgeIcon} />}
+                {heroBadgeIcon && heroBadgeText ? ' ' : ''}
+                {heroBadgeText}
               </div>
               <h1 className="hero-title">
                 {hero.title || "WSIB Approved First Aid Training in Thunder Bay"}
@@ -146,15 +155,22 @@ export default function HomePage() {
         {/* Trust Stats Floating Bar */}
         <div className="trust-bar">
           <div className="trust-grid">
-            {trustItems.map((item, idx) => (
-              <div key={idx} className="trust-item">
-                <div className="trust-icon">{item.icon || '🏅'}</div>
-                <div>
-                  <div className="trust-label">{item.label}</div>
-                  <div className="trust-sub">{item.sub}</div>
+            {trustItems.map((item, idx) => {
+              const iconVal = item.icon !== undefined && item.icon !== null ? String(item.icon).trim() : '🏅';
+              return (
+                <div key={idx} className="trust-item">
+                  {iconVal && (
+                    <div className="trust-icon">
+                      <EmojiIcon value={iconVal} />
+                    </div>
+                  )}
+                  <div>
+                    <div className="trust-label">{item.label}</div>
+                    <div className="trust-sub">{item.sub}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
