@@ -1682,7 +1682,7 @@ export default function HomeManagerPage() {
                           )}
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px 90px', gap: '10px' }}>
                         <input
                           type="text"
                           className="form-input"
@@ -1690,6 +1690,17 @@ export default function HomeManagerPage() {
                           onChange={(e) => {
                             const next = [...faqsList];
                             next[idx] = { ...next[idx], q: e.target.value };
+                            setFaqsList(next);
+                          }}
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Category"
+                          value={faq.category || ''}
+                          onChange={(e) => {
+                            const next = [...faqsList];
+                            next[idx] = { ...next[idx], category: e.target.value };
                             setFaqsList(next);
                           }}
                         />
@@ -1720,8 +1731,9 @@ export default function HomeManagerPage() {
 
                 <form onSubmit={handleAddFaq} style={{ padding: '16px', border: '1px dashed #94a3b8', borderRadius: '10px', display: 'grid', gap: '10px' }}>
                   <strong>+ Add New FAQ</strong>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px 90px', gap: '10px' }}>
                     <input type="text" required className="form-input" placeholder="Question" value={newFaq.q} onChange={(e) => setNewFaq({ ...newFaq, q: e.target.value })} />
+                    <input type="text" className="form-input" placeholder="Category (optional)" value={newFaq.category || ''} onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newFaq.order} onChange={(e) => setNewFaq({ ...newFaq, order: Number(e.target.value) })} />
                   </div>
                   <textarea rows={2} required className="form-textarea" placeholder="Answer" value={newFaq.a} onChange={(e) => setNewFaq({ ...newFaq, a: e.target.value })} />

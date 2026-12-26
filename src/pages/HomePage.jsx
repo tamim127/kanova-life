@@ -11,6 +11,7 @@ export default function HomePage() {
   const [faqs, setFaqs] = useState([]);
   const [pageContent, setPageContent] = useState({});
   const [openFaq, setOpenFaq] = useState(null);
+  const [activeFaqCat, setActiveFaqCat] = useState('Course Options and Availability');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
 
@@ -134,7 +135,7 @@ export default function HomePage() {
                 {heroBadgeIcon && heroBadgeText ? ' ' : ''}
                 {heroBadgeText}
               </div>
-              <h1 className="hero-title">
+              <h1 className="hero-title home-hero-title">
                 {hero.title || "WSIB Approved First Aid Training in Thunder Bay"}
               </h1>
               <p className="hero-sub">
@@ -404,24 +405,74 @@ export default function HomePage() {
               <p className="section-eyebrow">{faqSec.eyebrow || "COMMON QUESTIONS"}</p>
               <h2 className="section-title">{faqSec.title || "Frequently Asked Questions"}</h2>
             </div>
-            <div className="faq-list">
-              {displayedFaqs.map((faq, i) => {
-                const isOpen = openFaq === i;
-                return (
-                  <div key={faq.id || i} className="faq-item">
-                    <button type="button" className="faq-btn" onClick={() => toggleFaq(i)}>
-                      {faq.q}
-                      <span className="faq-icon">{isOpen ? '−' : '+'}</span>
-                    </button>
-                    {isOpen && (
-                      <div className="faq-content" style={{ display: 'block' }}>
-                        {faq.a}
+            {(() => {
+              const faqCategories = [];
+              displayedFaqs.forEach((f) => {
+                const cat = (f.category || '').trim();
+                if (cat && cat !== 'General' && !faqCategories.includes(cat)) {
+                  faqCategories.push(cat);
+                }
+              });
+              const hasCategories = faqCategories.length > 1;
+              const selectedCat = hasCategories
+                ? (activeFaqCat === 'all' || faqCategories.includes(activeFaqCat) ? activeFaqCat : faqCategories[0])
+                : 'all';
+              const visibleFaqs = selectedCat === 'all'
+                ? displayedFaqs
+                : displayedFaqs.filter((f) => (f.category || '').trim() === selectedCat);
+              return (
+                <>
+                  {hasCategories && (
+                    <div className="category-nav-wrapper" style={{ marginBottom: '28px' }}>
+                      <div className="category-nav">
+                        {faqCategories.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={`category-tab ${selectedCat === cat ? 'active' : ''}`}
+                            onClick={() => {
+                              setActiveFaqCat(cat);
+                              setOpenFaq(null);
+                            }}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className={`category-tab ${selectedCat === 'all' ? 'active' : ''}`}
+                          onClick={() => {
+                            setActiveFaqCat('all');
+                            setOpenFaq(null);
+                          }}
+                        >
+                          All Questions ({displayedFaqs.length})
+                        </button>
                       </div>
-                    )}
+                    </div>
+                  )}
+                  <div className="faq-list">
+                    {visibleFaqs.map((faq, i) => {
+                      const faqKey = faq.id || i;
+                      const isOpen = openFaq === faqKey;
+                      return (
+                        <div key={faqKey} className="faq-item">
+                          <button type="button" className="faq-btn" onClick={() => toggleFaq(faqKey)}>
+                            {faq.q}
+                            <span className="faq-icon">{isOpen ? '−' : '+'}</span>
+                          </button>
+                          {isOpen && (
+                            <div className="faq-content" style={{ display: 'block', whiteSpace: 'pre-line' }}>
+                              {faq.a}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
+                </>
+              );
+            })()}
           </div>
         </section>
       </div>

@@ -870,18 +870,539 @@ class WixClient {
 
   getDefaultFAQs() {
     return [
-      { id: "faq-1", q: "What is your booking policy?", a: "Registrations for our courses may be placed at any time, based on availability shown on our website. Course registrations and purchases are strictly non-refundable, but we understand that plans can change, so we offer flexible options for rescheduling or transferring your booking. If you need to change your booking, we're happy to reschedule you to another convenient date or provide a course credit, provided you give us at least 48 hours' notice before your scheduled training. Course credits do not expire and may be transferred to another individual or course. 48 hours' notice or more — No fee to reschedule, or you may choose to receive a course credit. Less than 48 hours' notice — A rescheduling fee of 50% of your course fee applies. Same-day cancellation or missed course — Your seat is forfeited and the course must be rebooked at the regular course fee.", order: 1 },
-      { id: "faq-2", q: "Are your courses WSIB approved?", a: "Yes, all our courses are WSIB-approved and meet the requirements for workplace safety standards in Ontario.", order: 2 },
-      { id: "faq-3", q: "Which course should I take?", a: "For workplace requirements, we recommend Standard First Aid with CPR/AED Level C. If you only need foundational life-saving skills, Emergency First Aid is a great 1-day option. For healthcare providers, Basic Life Support (BLS) is required.", order: 3 },
-      { id: "faq-4", q: "Which payment methods do you accept?", a: "We accept online payments through our website using major credit cards such as Visa, MasterCard, and American Express. Payments are processed securely to ensure your information is protected.", order: 4 },
-      { id: "faq-5", q: "I'm running late for my class. Can I still attend?", a: "If you're running late, please contact us as soon as possible. We will do our best to accommodate you, but arriving on time ensures you don't miss important parts of the training.", order: 5 },
-      { id: "faq-6", q: "Can I take a Recertification course?", a: "Yes, we offer Recertification courses for those who need to renew their certification. Please ensure your current certification is still valid before enrolling.", order: 6 },
-      { id: "faq-7", q: "Are these courses recognized nationwide?", a: "Yes, our courses are recognized across Canada and meet national standards for first aid training. This ensures that your certification is valid wherever you go.", order: 7 },
-      { id: "faq-8", q: "Are all of your classes confirmed?", a: "Classes are confirmed once the minimum number of participants is met. You will receive a confirmation email once your class is confirmed.", order: 8 },
-      { id: "faq-9", q: "How do I book a group training?", a: "To book a group training, please contact us directly. We offer flexible options for corporate and group bookings, including on-site training at your location.", order: 9 },
-      { id: "faq-10", q: "I've completed my training, when will I get my certificate?", a: "Certificates are typically issued within 48 hours of completing your training. You will receive an email with a digital copy, and a printed version can be requested if needed.", order: 10 },
-      { id: "faq-11", q: "Can I bring someone else with me to class?", a: "Yes, you can bring someone else with me to class, but they must also register for the course in advance to ensure a spot is reserved for them.", order: 11 },
-      { id: "faq-12", q: "Should I confirm with my employer or school before registering?", a: "Yes. We are happy to suggest a level based on your role, but the final requirement is set by your employer, regulatory college, or school program coordinator. Confirm with them before you register so you take the right course the first time.", order: 12 }
+      // Course Options and Availability
+      {
+        id: "faq-1",
+        category: "Course Options and Availability",
+        q: "Are your First Aid and CPR courses WSIB approved?",
+        a: "Yes. Our eligible workplace First Aid courses are delivered through the Canadian Red Cross and meet the applicable WSIB workplace First Aid training requirements in Ontario. Successful participants receive official Canadian Red Cross certification.",
+        order: 1
+      },
+      {
+        id: "faq-2",
+        category: "Course Options and Availability",
+        q: "Which First Aid course should I take?",
+        a: "The right course depends on your occupation, workplace, educational program and individual certification requirements.\n\n• Intermediate First Aid (Standard First Aid): Comprehensive training suitable for a wide range of workplace and educational requirements.\n• Basic First Aid (Emergency First Aid): Foundational training covering essential lifesaving skills.\n• CPR/AED Level C: Training focused on CPR, AED use and choking emergencies involving adults, children and infants.\n• Basic Life Support (BLS): Specialized training that may be required by healthcare employers and educational institutions.\n\nWe recommend confirming your specific requirements with your employer, school or governing organization before registering. If you are unsure, our team will be happy to guide you.",
+        order: 2
+      },
+      {
+        id: "faq-3",
+        category: "Course Options and Availability",
+        q: "What is the difference between Intermediate and Basic First Aid?",
+        a: "Basic First Aid focuses on essential skills for recognizing and responding to common life-threatening emergencies.\n\nIntermediate First Aid provides more comprehensive training, covering additional injuries, sudden medical emergencies and a broader range of emergency situations.\n\nBoth courses offered by Kanova Life include CPR/AED Level C training.",
+        order: 3
+      },
+      {
+        id: "faq-4",
+        category: "Course Options and Availability",
+        q: "Why have Standard First Aid and Emergency First Aid been renamed?",
+        a: "Effective June 22, 2026, Ontario's Workplace Safety and Insurance Board (WSIB) introduced updated First Aid training requirements aligned with the Canadian Standards Association (CSA) Z1210:24 standard.\n\nAs part of this update:\n• Standard First Aid is now known as Intermediate First Aid.\n• Emergency First Aid is now known as Basic First Aid.\n\nThe renamed certifications continue to satisfy their corresponding workplace First Aid requirements in Ontario. Existing certificates issued before this change remain valid until their original expiry date.",
+        order: 4
+      },
+      {
+        id: "faq-5",
+        category: "Course Options and Availability",
+        q: "Do I need to book First Aid and CPR separately?",
+        a: "No. Both our Intermediate First Aid and Basic First Aid courses include CPR/AED Level C. Upon successfully completing the applicable course requirements, your certification will reflect both First Aid and CPR/AED training.",
+        order: 5
+      },
+      {
+        id: "faq-6",
+        category: "Course Options and Availability",
+        q: "Is Basic Life Support (BLS) the same as Basic First Aid?",
+        a: "No. Basic First Aid is designed for individuals requiring general first aid skills, while Basic Life Support focuses on professional-level resuscitation and team-based emergency response.",
+        order: 6
+      },
+      {
+        id: "faq-7",
+        category: "Course Options and Availability",
+        q: "How long does each First Aid and CPR course take?",
+        a: "Our courses are designed to provide flexibility while ensuring participants receive the required practical training.\n\n• Intermediate First Aid CPR/AED Level C (Blended): Online learning 8 hours | Classroom training 7.5 hours\n• Basic First Aid CPR/AED Level C (Blended): Online learning 4 hours | Classroom training 5 hours\n• CPR/AED Level C (Blended): Online learning 3 hours | Classroom training 3 hours\n• Intermediate First Aid CPR/AED Level C Recertification: Online learning Not required | Classroom training 7.5 hours\n\nOnline learning times are approximate and may vary depending on the participant's learning pace. Classroom teaching hours exclude breaks. Your exact classroom schedule will be provided when booking.",
+        order: 7
+      },
+      {
+        id: "faq-8",
+        category: "Course Options and Availability",
+        q: "Do I need any previous First Aid knowledge or experience?",
+        a: "Not at all! Our full First Aid and CPR courses are designed for individuals with varying levels of knowledge and experience, including complete beginners.\n\nOur instructors will guide you through the required theory, practical demonstrations and hands-on exercises to help you develop the skills and confidence to respond to emergencies.\n\nRecertification courses, however, require participants to meet specific certification eligibility requirements.",
+        order: 8
+      },
+      {
+        id: "faq-9",
+        category: "Course Options and Availability",
+        q: "Is there a minimum age requirement to attend a First Aid course?",
+        a: "First Aid education can benefit individuals of all ages. Participants must be able to understand the course content, actively participate in training and successfully demonstrate the required practical skills to obtain certification.\n\nIf you are registering a participant under the age of 18, please contact us before booking so we can discuss course suitability and any necessary arrangements.",
+        order: 9
+      },
+      {
+        id: "faq-10",
+        category: "Course Options and Availability",
+        q: "Can I take a First Aid course even if I do not need it for work?",
+        a: "Absolutely! First Aid training is valuable for everyone, including parents, caregivers, students, volunteers and individuals who want to be better prepared for everyday emergencies. You do not need an employment-related requirement to register for our public courses.",
+        order: 10
+      },
+      {
+        id: "faq-11",
+        category: "Course Options and Availability",
+        q: "Will you introduce additional training programs in the future?",
+        a: "Yes. As Kanova Life grows, we intend to expand our services to include Basic Life Support, Child Care First Aid, Marine First Aid and respirator fit testing. New programs will be introduced subject to the necessary qualifications, applicable authorizations, resources and community demand.",
+        order: 11
+      },
+      {
+        id: "faq-12",
+        category: "Course Options and Availability",
+        q: "Do you offer free First Aid awareness sessions?",
+        a: "Kanova Life intends to organize free First Aid awareness sessions in collaboration with interested community organizations and First Nations communities.\n\nThese sessions are designed to promote awareness and encourage community preparedness. They are non-certification sessions and do not replace formal First Aid or CPR certification training.",
+        order: 12
+      },
+      // Certificates and Recertification
+      {
+        id: "faq-13",
+        category: "Certificates and Recertification",
+        q: "How long will my First Aid and CPR certification remain valid?",
+        a: "Canadian Red Cross certifications for Intermediate First Aid, Basic First Aid and CPR/AED Level C are valid for three years from the date of successful course completion.\n\nCertain employers, professional bodies and educational institutions may require more frequent renewal. We recommend confirming your organization's specific requirements and renewing your certification before it expires.",
+        order: 13
+      },
+      {
+        id: "faq-14",
+        category: "Certificates and Recertification",
+        q: "When and how will I receive my certificate?",
+        a: "Upon successfully completing all required course components and assessments, you will receive an official digital certificate issued by the Canadian Red Cross.\n\nYour certificate will be available through your My Red Cross account and can be downloaded, printed or shared electronically with your employer or educational institution.\n\nPlease allow up to 10 business days for processing. If you experience any difficulties accessing your certificate, contact us and we will be happy to assist you.",
+        order: 14
+      },
+      {
+        id: "faq-15",
+        category: "Certificates and Recertification",
+        q: "Can I receive proof of training while waiting for my official certificate?",
+        a: "If you urgently require proof of successful course completion, please speak with your instructor or contact our team.\n\nWe will review your course completion status and advise you on any available documentation in accordance with Canadian Red Cross procedures.",
+        order: 15
+      },
+      {
+        id: "faq-16",
+        category: "Certificates and Recertification",
+        q: "How can an employer verify my Canadian Red Cross certificate?",
+        a: "Canadian Red Cross certificates can be verified through the official certificate validation service at myrc.redcross.ca.\n\nThe person verifying the certificate will need the certificate identification number and the certificate holder's last name.",
+        order: 16
+      },
+      {
+        id: "faq-17",
+        category: "Certificates and Recertification",
+        q: "Will my First Aid certificate be accepted outside Ontario?",
+        a: "Yes, Canadian Red Cross First Aid certifications are widely recognized across Canada. However, workplace requirements and certification recognition may vary between provinces, territories and professions.\n\nIf you intend to use your certificate outside Ontario, we recommend confirming acceptance with the relevant employer, institution or regulatory authority.",
+        order: 17
+      },
+      {
+        id: "faq-18",
+        category: "Certificates and Recertification",
+        q: "How can I obtain a replacement for a lost First Aid certificate?",
+        a: "If you have misplaced your Canadian Red Cross certificate, you can retrieve a digital copy by signing in to your account at myrc.redcross.ca and navigating to the My Certifications section.\n\nIf you are unable to locate your certificate or access your account, please contact us with your full name, course date and training location. We will help you identify the appropriate next steps.",
+        order: 18
+      },
+      {
+        id: "faq-19",
+        category: "Certificates and Recertification",
+        q: "What should I do if my name is incorrect on my certificate?",
+        a: "Please contact us as soon as you identify an error.\n\nWe will review your registration and course records and assist with requesting the necessary correction through the appropriate Canadian Red Cross procedures.\n\nTo help prevent delays, please ensure that your personal information is entered accurately when registering.",
+        order: 19
+      },
+      {
+        id: "faq-20",
+        category: "Certificates and Recertification",
+        q: "Can I renew my certificate if it has expired or was issued by another training provider?",
+        a: "An expired certificate is not eligible for recertification. You will need to complete the applicable full certification course.\n\nIf your current Intermediate or Standard First Aid certificate was issued by another recognized training provider, you may be still eligible for recertification, subject to applicable Canadian Red Cross and Ontario WSIB requirements.\n\nYour certificate must be valid, eligible for renewal and must not have already been recertified where the one-time renewal restriction applies.\n\nPlease contact us before registering if you are uncertain about your eligibility.",
+        order: 20
+      },
+      {
+        id: "faq-21",
+        category: "Certificates and Recertification",
+        q: "How early can I renew my First Aid certificate?",
+        a: "Eligible participants may complete their recertification before their existing certificate expires. At Kanova Life, we recommend arranging your recertification approximately 30 to 60 days in advance to avoid interruptions to your certification status.\n\nPlease note that your new three-year certification period begins on the date of successful recertification, rather than the expiry date of your existing certificate.",
+        order: 21
+      },
+      {
+        id: "faq-22",
+        category: "Certificates and Recertification",
+        q: "Do you offer Basic First Aid recertification?",
+        a: "We do not currently offer a separate Basic First Aid recertification course. Participants wishing to renew their Basic First Aid certification should register for the applicable full course.",
+        order: 22
+      },
+      {
+        id: "faq-23",
+        category: "Certificates and Recertification",
+        q: "Do you offer CPR/AED Level C recertification?",
+        a: "Our current course portfolio includes the full CPR/AED Level C blended course. A separate CPR/AED Level C recertification course is not currently available through Kanova Life.",
+        order: 23
+      },
+      {
+        id: "faq-24",
+        category: "Certificates and Recertification",
+        q: "Can I receive proof of participation if I do not qualify for certification?",
+        a: "Where permitted under Canadian Red Cross standards, participants who attend training but are unable to meet the required certification criteria may receive a letter acknowledging their participation.\n\nA letter of participation is not a First Aid certificate and cannot be used as a substitute for required certification.",
+        order: 24
+      },
+      {
+        id: "faq-25",
+        category: "Certificates and Recertification",
+        q: "Will I receive a reminder before my certificate expires?",
+        a: "With your consent, Kanova Life may send you a reminder before your certification expires, together with information about upcoming training dates and applicable renewal options.\n\nYou remain responsible for monitoring your certification expiry date and meeting your employer's or organization's renewal requirements.",
+        order: 25
+      },
+      // Blended Learning and Technical Support
+      {
+        id: "faq-26",
+        category: "Blended Learning and Technical Support",
+        q: "What is blended First Aid training, and how does it work?",
+        a: "Blended learning combines the convenience of self-paced online education with hands-on classroom instruction.\n\nTraining is divided into two components:\n• Online learning: Complete the theoretical portion at your own pace before attending your scheduled classroom session.\n• Classroom learning: Practise essential First Aid and CPR skills, participate in realistic scenarios and complete the required assessments under the guidance of a certified instructor.\n\nBoth components must be successfully completed to obtain certification.",
+        order: 26
+      },
+      {
+        id: "faq-27",
+        category: "Blended Learning and Technical Support",
+        q: "Can I obtain a recognized First Aid certificate entirely online?",
+        a: "No. Recognized workplace First Aid certification in Ontario requires practical instruction and demonstration of skills.\n\nAlthough the theoretical component of our blended courses can be completed online, participants must attend the scheduled classroom session and successfully meet all applicable course requirements.\n\nThis ensures that participants develop not only the knowledge but also the practical ability to respond to emergencies.",
+        order: 27
+      },
+      {
+        id: "faq-28",
+        category: "Blended Learning and Technical Support",
+        q: "How do I access the online component of my course?",
+        a: "Following registration and course enrollment, you will receive instructions for accessing the online learning component through the Canadian Red Cross.\n\nYou can access your training by signing in at myrc.redcross.ca and navigating to My Profile → My Online Courses.\n\nIf you have not received your access instructions, please check your spam or junk email folder. If you require further assistance, contact our team.",
+        order: 28
+      },
+      {
+        id: "faq-29",
+        category: "Blended Learning and Technical Support",
+        q: "Do I need to create a new My Red Cross account if I already have one?",
+        a: "No. If you already have a My Red Cross account, you should normally continue using that account.\n\nWe recommend registering with the email address associated with your existing account to help ensure your training and certification records remain correctly linked.",
+        order: 29
+      },
+      {
+        id: "faq-30",
+        category: "Blended Learning and Technical Support",
+        q: "What should I do if I have forgotten my My Red Cross password?",
+        a: "Visit myrc.redcross.ca and follow the password recovery instructions on the sign-in page.\n\nIf you continue to experience difficulties, you may contact Canadian Red Cross technical support or reach out to us for assistance.",
+        order: 30
+      },
+      {
+        id: "faq-31",
+        category: "Blended Learning and Technical Support",
+        q: "Do I have to complete the online course in one sitting?",
+        a: "No. The online component of your blended course is self-paced, allowing you to complete it over multiple sessions.\n\nYour progress is saved within the learning platform, enabling you to continue from where you previously stopped. All required online learning must be completed before your scheduled classroom session.",
+        order: 31
+      },
+      {
+        id: "faq-32",
+        category: "Blended Learning and Technical Support",
+        q: "Can I complete my online training using a smartphone or tablet?",
+        a: "Device compatibility may vary depending on the Canadian Red Cross learning platform and your device settings.\n\nFor a more convenient learning experience, we recommend using a desktop or laptop computer with a reliable internet connection.\n\nIf you experience technical difficulties, please contact us before your classroom training date.",
+        order: 32
+      },
+      {
+        id: "faq-33",
+        category: "Blended Learning and Technical Support",
+        q: "What if I do not have reliable internet access?",
+        a: "Please contact us before registering if you have limited internet access or difficulty using online learning platforms.\n\nWe will explain the applicable course requirements and discuss any available training options. However, the mandatory online component of a blended course cannot be waived.",
+        order: 33
+      },
+      {
+        id: "faq-34",
+        category: "Blended Learning and Technical Support",
+        q: "How long is my online training completion valid?",
+        a: "Canadian Red Cross-national program standards require participants to complete the classroom component within six weeks of completing their online training, subject to any applicable provincial requirements.\n\nIf you need to change your classroom date, please contact us so we can confirm whether your existing online completion remains eligible or whether the online component must be repeated.",
+        order: 34
+      },
+      {
+        id: "faq-35",
+        category: "Blended Learning and Technical Support",
+        q: "What happens if I haven't completed the online training before my classroom session?",
+        a: "The online component is a mandatory prerequisite for attending the classroom portion of a blended course.\n\nIf you have not completed the required online learning, you will not be permitted to proceed with the classroom session and may need to reschedule your training in accordance with our booking and rescheduling policy.\n\nIf you are experiencing technical difficulties or other challenges, please contact us as early as possible so we can assist you.",
+        order: 35
+      },
+      {
+        id: "faq-36",
+        category: "Blended Learning and Technical Support",
+        q: "Is there an assessment at the end of the online training?",
+        a: "Yes. The online learning component includes knowledge checks designed to assess your understanding of the course material.\n\nCompleting these assessments does not remove the requirement to complete the applicable classroom knowledge evaluation and practical skills assessments.",
+        order: 36
+      },
+      {
+        id: "faq-37",
+        category: "Blended Learning and Technical Support",
+        q: "Is my online completion certificate the same as my final First Aid certificate?",
+        a: "No. The online completion document confirms that you have successfully completed the theoretical component of your blended course.\n\nYour official First Aid or CPR certificate is issued only after you have successfully completed the classroom training and met all applicable certification requirements.",
+        order: 37
+      },
+      {
+        id: "faq-38",
+        category: "Blended Learning and Technical Support",
+        q: "Can I access my First Aid learning materials after completing the course?",
+        a: "Canadian Red Cross digital learning materials associated with your course may be accessed through the My Digital Books section of your My Red Cross account.\n\nWe encourage participants to revisit their authorized learning resources regularly to reinforce their knowledge and maintain confidence in their First Aid skills.",
+        order: 38
+      },
+      // Booking and Payments
+      {
+        id: "faq-39",
+        category: "Booking and Payments",
+        q: "How far in advance do you publish upcoming training dates?",
+        a: "Kanova Life aims to publish scheduled training dates at least one month in advance, helping individuals and employers plan around work commitments, travel arrangements and certification deadlines.\n\nWe encourage participants to check our online course calendar regularly for upcoming availability.",
+        order: 39
+      },
+      {
+        id: "faq-40",
+        category: "Booking and Payments",
+        q: "How do I register for a course, and how will I know my booking is confirmed?",
+        a: "Registering with Kanova Life is simple:\n• Select your required course.\n• Choose your preferred training city, location and available date.\n• Complete your registration details.\n• Make your payment through our secure checkout.\n\nOnce your booking is successfully completed, you will receive a confirmation email containing your course details, payment receipt, venue information and any necessary preparation instructions. If you have not received your access instructions, please check your spam or junk email folder. If you require further assistance, contact our team.\n\nIf you have difficulty registering online, we are happy to assist you over the phone.",
+        order: 40
+      },
+      {
+        id: "faq-41",
+        category: "Booking and Payments",
+        q: "Can I register for a course over the phone or on behalf of someone else?",
+        a: "Absolutely! If you prefer not to register online, our team can assist you with telephone registration and provide a secure payment link.\n\nEmployers, family members and organizations may also arrange bookings on behalf of participants. Please ensure the actual participant's information is entered accurately, as these details will be used for course administration and certification.",
+        order: 41
+      },
+      {
+        id: "faq-42",
+        category: "Booking and Payments",
+        q: "Can I attend a course without registering in advance?",
+        a: "Advance registration is required so that we can prepare the appropriate course materials, equipment and participant records.\n\nIf you require last-minute training, please contact us to check availability before travelling to the training venue.",
+        order: 42
+      },
+      {
+        id: "faq-43",
+        category: "Booking and Payments",
+        q: "Can I join a waiting list if my preferred course is fully booked?",
+        a: "Yes. If your preferred course has reached its maximum capacity, you may contact us to request placement on a waiting list.\n\nShould a seat become available, we will contact eligible participants regarding the available opportunity. Joining a waiting list does not guarantee a confirmed booking.",
+        order: 43
+      },
+      {
+        id: "faq-44",
+        category: "Booking and Payments",
+        q: "What payment methods do you accept?",
+        a: "We accept all sort of online card payments through our secure website checkout. Participants registering over the phone may also receive a secure payment link to complete their payment independently.\n\nAvailable payment methods and the total course fee, including applicable taxes, will be displayed before you complete your booking.\n\nAll payments are processed securely to help protect your personal and financial information.",
+        order: 44
+      },
+      {
+        id: "faq-45",
+        category: "Booking and Payments",
+        q: "What should I do if my payment fails or I believe I have been charged twice?",
+        a: "Please contact us with your booking details and the approximate time of the transaction.\n\nWe will review the available payment records and assist with identifying any registration or transaction issues.\n\nFor your security, never send your full card number, security code or banking password by email.",
+        order: 45
+      },
+      {
+        id: "faq-46",
+        category: "Booking and Payments",
+        q: "What if I do not receive my booking confirmation email?",
+        a: "Please check your spam or junk email folder and confirm that the correct email address was provided during registration.\n\nIf you are still unable to locate your confirmation, contact us with your registration details so we can verify the status of your booking.",
+        order: 46
+      },
+      {
+        id: "faq-47",
+        category: "Booking and Payments",
+        q: "What if I forgot to apply my organization's promotional code?",
+        a: "Please contact us with your booking reference and information about your participating organization.\n\nWe will review your request against the applicable promotional terms and confirm whether any adjustment is available. Retrospective discounts are not automatically guaranteed.",
+        order: 47
+      },
+      {
+        id: "faq-48",
+        category: "Booking and Payments",
+        q: "What happens if I accidentally register for the wrong course?",
+        a: "Please contact us immediately if you believe you have selected an incorrect course.\n\nWe will review your booking and explain any available alternatives, subject to course availability, prerequisites, applicable fees and booking terms.\n\nWe strongly encourage participants to confirm their required certification before registering.",
+        order: 48
+      },
+      // Rescheduling, Cancellations and Attendance
+      {
+        id: "faq-49",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "Can I reschedule my course after booking?",
+        a: "Yes. We understand that work commitments, personal circumstances and unexpected events can affect your availability.\n\nParticipants may request a transfer to another available training date in accordance with our rescheduling and cancellation policy.\n\nPlease contact us as early as possible to discuss available options. All transfers are subject to seat availability and the applicable notice period.",
+        order: 49
+      },
+      {
+        id: "faq-50",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "Can I change my training location after registering?",
+        a: "Requests to transfer to another Kanova Life training location may be considered, subject to course availability, applicable certification requirements and our booking terms.\n\nPlease contact us before attending an alternative location, as your existing booking is associated with a specific course, date and venue.",
+        order: 50
+      },
+      {
+        id: "faq-51",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "Can I transfer my booking to another person?",
+        a: "Please contact us before deciding for another individual to attend in your place.\n\nAny substitution must be reviewed against the applicable booking terms, course prerequisites, learner registration requirements and online training status.\n\nOnline training accounts and course completion records cannot simply be transferred between individuals.",
+        order: 51
+      },
+      {
+        id: "faq-52",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "What is your cancellation and refund policy?",
+        a: "We understand that circumstances can change. Our cancellation and refund policy is designed to provide flexibility while allowing us to maintain dependable training schedules.\n\n• More than 7 days before the course: Full refund or one free transfer to an available date.\n• Between 7 days and 72 hours before the course, inclusive: Transfer or partial refund in accordance with our published booking terms.\n• Less than 72 hours before the course: Generally non-refundable.\n• Cancellation by Kanova Life: Full refund or free transfer to another available date.\n\nExceptional circumstances and emergencies will be reviewed individually.\nAll applicable terms will be available before completing your booking.",
+        order: 52
+      },
+      {
+        id: "faq-53",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "Will my course still run if there are not enough participants?",
+        a: "Yes! Low enrolment alone will never be a reason for us to cancel your scheduled course.\n\nAt Kanova Life, we recognize that participants and employers make important arrangements around their training dates, including travel, work schedules and certification deadlines.\n\nOur confirmed-to-run approach is designed to give you confidence when booking, regardless of class size.\n\nIn exceptional circumstances involving unsafe travel conditions, instructor illness, venue unavailability or an inability to meet required training standards, affected participants will be contacted and offered a full refund or a free transfer to another available date.",
+        order: 53
+      },
+      {
+        id: "faq-54",
+        category: "Rescheduling, Cancellations and Attendance",
+        q: "What happens if I arrive late, become unwell or miss my scheduled course?",
+        a: "Participants are required to attend and actively participate in the entire course to meet Canadian Red Cross certification requirements.\n\nArriving late or missing a portion of your training may affect your eligibility to complete the course and receive certification.\n\nIf you are running late, feeling unwell or unable to attend for any reason, please contact us as soon as possible. We will review your circumstances and explain the available options in accordance with our course requirements and rescheduling policy.",
+        order: 54
+      },
+      // Training Experience and Classroom Facilities
+      {
+        id: "faq-55",
+        category: "Training Experience and Classroom Facilities",
+        q: "Where are your training locations, and is parking available?",
+        a: "Kanova Life provides regularly scheduled First Aid and CPR training across Northwestern Ontario, including:\n• Thunder Bay\n• Nipigon\n• Atikokan\n• Terrace Bay\n• Schreiber\n\nWe deliver training in suitable community centres and other training facilities, bringing essential lifesaving education closer to where you live and work.\n\nVenue addresses, directions and available parking information will be provided with your booking confirmation. If you have specific accessibility requirements, please contact us before attending. If you have not received your confirmation email, please check your spam or junk email folder. If you require further assistance, contact our team.",
+        order: 55
+      },
+      {
+        id: "faq-56",
+        category: "Training Experience and Classroom Facilities",
+        q: "What should I bring and wear on the day of my training?",
+        a: "To make your training experience comfortable and productive, we recommend bringing:\n• Your booking confirmation.\n• Personal identification.\n• Proof of online course completion, where applicable.\n• Your existing valid certificate, if attending recertification.\n• Comfortable clothing suitable for practical activities.\n• A water bottle, lunch or snacks.\n\nKanova Life provides the necessary training equipment and required course learning materials. Participants are not expected to purchase or bring their own First Aid training equipment.",
+        order: 56
+      },
+      {
+        id: "faq-57",
+        category: "Training Experience and Classroom Facilities",
+        q: "How many participants will be in my First Aid class?",
+        a: "Kanova Life classrooms can accommodates up to 18 participants per training session to support effective instruction and meaningful practical experience, provided the applicable program standards, equipment ratios, venue capacity and instructional requirements are satisfied.",
+        order: 57
+      },
+      {
+        id: "faq-58",
+        category: "Training Experience and Classroom Facilities",
+        q: "Will my course finish earlier if there are fewer participants?",
+        a: "Not necessarily. Course duration is determined by the applicable Canadian Red Cross program standards rather than the number of participants alone.\n\nSmaller classes may provide additional opportunities for individual feedback and practical exercises, but required teaching hours and certification criteria must still be fulfilled.",
+        order: 58
+      },
+      {
+        id: "faq-59",
+        category: "Training Experience and Classroom Facilities",
+        q: "Does First Aid training involve physical activity?",
+        a: "Yes. Practical training may involve kneeling, performing CPR on training manikins, practising bandaging, assisting with simulated injuries and participating in emergency scenarios.\n\nIf you have concerns about your ability to participate in these activities, please discuss them privately with us before attending.",
+        order: 59
+      },
+      {
+        id: "faq-60",
+        category: "Training Experience and Classroom Facilities",
+        q: "What if I have difficulty reading or completing written assessments?",
+        a: "We recognize that individuals have different learning needs.\n\nWhere permitted by Canadian Red Cross standards, appropriate assessment accommodations may be considered, including individually administered verbal knowledge evaluations.\n\nAccommodations are intended to support participation without changing the required learning outcomes or certification criteria.",
+        order: 60
+      },
+      {
+        id: "faq-61",
+        category: "Training Experience and Classroom Facilities",
+        q: "Are your courses available in languages other than English?",
+        a: "Course delivery language and the availability of appropriate learning resources may vary.\n\nIf you require training or learning support in a particular language, please contact us before registering so we can discuss available arrangements within the applicable program standards.",
+        order: 61
+      },
+      {
+        id: "faq-62",
+        category: "Training Experience and Classroom Facilities",
+        q: "What type of equipment is used during training?",
+        a: "Our training equipment includes CPR feedback manikins, infant manikins, AED trainers, training tourniquets, splints, bandaging supplies and other training aids appropriate to the selected course.\n\nThese resources allow participants to develop and practise essential skills in a controlled learning environment.",
+        order: 62
+      },
+      {
+        id: "faq-63",
+        category: "Training Experience and Classroom Facilities",
+        q: "How do you maintain hygiene when participants share training equipment?",
+        a: "Training equipment is cleaned, inspected and maintained in accordance with applicable Canadian Red Cross requirements and manufacturer instructions.\n\nAppropriate infection prevention measures are followed during practical training, including the cleaning of shared equipment between users and the replacement of consumable supplies when required.",
+        order: 63
+      },
+      {
+        id: "faq-64",
+        category: "Training Experience and Classroom Facilities",
+        q: "Do participants receive a take-home First Aid practice kit?",
+        a: "Kanova Life plans to provide participants with a take-home kit containing selected supplies such as gauze, bandages, triangular bandages, CPR barriers and gloves.\n\nThese materials are intended to reinforce the learning experience and encourage continued familiarity with basic First Aid supplies. The kit is not intended to replace a complete workplace or household First Aid kit.",
+        order: 64
+      },
+      {
+        id: "faq-65",
+        category: "Training Experience and Classroom Facilities",
+        q: "Can I bring a support person or interpreter to my class?",
+        a: "If you require a support person, interpreter or similar assistance, please contact us before registering.\n\nWe will discuss your individual circumstances and determine suitable arrangements while respecting classroom safety, participant privacy, venue capacity and Canadian Red Cross certification requirements.",
+        order: 65
+      },
+      {
+        id: "faq-66",
+        category: "Training Experience and Classroom Facilities",
+        q: "Will there be breaks during the course?",
+        a: "Appropriate breaks will be incorporated into the training schedule.\n\nHowever, participants must remain available for all mandatory instructional activities, practical exercises and assessments. Personal or work commitments should not interfere with the required course attendance.",
+        order: 66
+      },
+      {
+        id: "faq-67",
+        category: "Training Experience and Classroom Facilities",
+        q: "What happens if I am unable to successfully complete the course assessment?",
+        a: "To receive certification, participants must:\n• Attend and actively participate throughout the course.\n• Successfully demonstrate all required practical skills.\n• Achieve a minimum score of 75% on the required knowledge evaluation.\n• Meet all other applicable Canadian Red Cross course requirements.\n\nIf you have trouble during an assessment, your instructor will provide appropriate feedback and discuss opportunities for improvement or remediation in accordance with Canadian Red Cross standards.\n\nCertification can only be issued after all required competencies have been demonstrated successfully.",
+        order: 67
+      },
+      // Employer and Organizational Training
+      {
+        id: "faq-68",
+        category: "Employer and Organizational Training",
+        q: "Do you offer private group training, on-site workplace training and corporate discounts?",
+        a: "Yes! Kanova Life provides flexible group training solutions for businesses, educational institutions, healthcare organizations, Indigenous communities and other community organizations across Northwestern Ontario.\n\nWe offer:\n• Private group training.\n• On-site workplace training at suitable facilities.\n• Individual employee registrations in scheduled public courses.\n• Customized group quotations.\n• Exclusive promotional codes for participating organizations.\n\nEmployees of participating organizations can enter their organization's promotional code during online checkout and present their staff identification during the classroom session to confirm eligibility.\n\nPlease contact us to discuss your organization's training requirements, preferred location, scheduling options and applicable pricing.",
+        order: 68
+      },
+      {
+        id: "faq-69",
+        category: "Employer and Organizational Training",
+        q: "Can my business book only one or two employees at a time?",
+        a: "Certainly! Employers who do not require an entire private class may book individual employees into our scheduled public courses.\n\nThis option is particularly convenient for smaller businesses and organizations that need to maintain staffing levels while arranging employee training or certification renewal.",
+        order: 69
+      },
+      {
+        id: "faq-70",
+        category: "Employer and Organizational Training",
+        q: "Can you train large groups across different shifts?",
+        a: "Yes. We can discuss organizing multiple training sessions for larger organizations or employees working different shifts.\n\nTraining arrangements will depend on instructor availability, venue suitability, equipment capacity and applicable Canadian Red Cross program standards.",
+        order: 70
+      },
+      {
+        id: "faq-71",
+        category: "Employer and Organizational Training",
+        q: "What facilities does my organization need to provide for on-site training?",
+        a: "An appropriate training facility should provide:\n• Sufficient clear floor space for practical activities.\n• Suitable seating and instructional space.\n• Adequate lighting, heating and ventilation.\n• Access to washrooms and handwashing facilities.\n• Clear entrances, exits and safe movement around the training area.\n\nKanova Life will review the proposed facility before confirming on-site training arrangements.",
+        order: 71
+      },
+      {
+        id: "faq-72",
+        category: "Employer and Organizational Training",
+        q: "Can my organization request a formal training quotation?",
+        a: "Yes. We can prepare a written quotation based on your organization's training requirements.\n\nQuotations may include the selected course, participant numbers, proposed dates, training location, applicable fees, payment terms and other relevant arrangements.\n\nPlease contact us with your requirements so we can prepare a suitable proposal.",
+        order: 72
+      },
+      // Privacy, Customer Support and Quality Assurance
+      {
+        id: "faq-73",
+        category: "Privacy, Customer Support and Quality Assurance",
+        q: "Will my personal information be shared with the Canadian Red Cross?",
+        a: "Certain participant information must be shared with the Canadian Red Cross for course administration, learner registration, certification and other applicable program requirements.\n\nKanova Life handles personal information in accordance with its privacy policy and applicable requirements. Access to learner records is restricted to authorized individuals who require the information for their responsibilities.",
+        order: 73
+      },
+      {
+        id: "faq-74",
+        category: "Privacy, Customer Support and Quality Assurance",
+        q: "Can I request access to or correction of my personal information?",
+        a: "Yes. Participants may contact us to request access to their personal information or to identify information that requires correction.\n\nRequests will be handled in accordance with our privacy policy and applicable privacy requirements.",
+        order: 74
+      },
+      {
+        id: "faq-75",
+        category: "Privacy, Customer Support and Quality Assurance",
+        q: "How can I provide feedback or submit a complaint about my training experience?",
+        a: "We welcome feedback as an essential part of maintaining and improving the quality of our services.\n\nYou may share feedback directly with your instructor, contact us by telephone or email, or use the available feedback and complaint procedures.\n\nConcerns will be reviewed respectfully, impartially and confidentially to the extent possible. Where necessary, we will seek guidance from the Canadian Red Cross and follow its applicable reporting and quality assurance procedures.\n\nParticipants may also raise their concerns directly with the Canadian Red Cross.",
+        order: 75
+      }
     ];
   }
 
@@ -2365,6 +2886,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     const cleanData = {
       question: (item.q || item.question || '').trim(),
       answer: (item.a || item.answer || '').trim(),
+      category: (item.category || 'General').trim(),
       order: Number(item.order) || 1
     };
     const endpoint = isUpdate ? `/wix-data/v2/items/${item.id}` : '/wix-data/v2/items';

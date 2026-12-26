@@ -30,12 +30,14 @@ export default function Navbar({ activePage = 'home' }) {
           </li>
           <li>
             <a href="/about" className={`nav-link ${activePage === 'about' ? 'active' : ''}`}>
-              About Us
+              <span className="nav-label-desktop">About Us</span>
+              <span className="nav-label-mobile">About</span>
             </a>
           </li>
           <li>
             <a href="/contact" className={`nav-link ${activePage === 'contact' ? 'active' : ''}`}>
-              Contact Us
+              <span className="nav-label-desktop">Contact Us</span>
+              <span className="nav-label-mobile">Contact</span>
             </a>
           </li>
         </ul>
