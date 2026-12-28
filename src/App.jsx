@@ -16,9 +16,9 @@ const ScheduleManagerPage = lazy(() => import('./pages/ScheduleManagerPage'));
 const HomeManagerPage = lazy(() => import('./pages/HomeManagerPage'));
 
 function parseRoute() {
-  const pathname = window.location.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '').toLowerCase();
-  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\.html$/, '').toLowerCase();
-  const r = pathname || hash || '';
+  const pathname = window.location.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/i, '').toLowerCase();
+  const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\.html$/i, '').toLowerCase();
+  const r = (pathname && pathname !== 'index') ? pathname : (hash || '');
 
   if (!r || r === 'home' || r === 'index') return 'home';
   if (r.startsWith('courses')) return 'courses';
@@ -38,35 +38,38 @@ function parseRoute() {
 
 export default function App() {
   const [route, setRoute] = useState(parseRoute);
-  const [routeKey, setRouteKey] = useState(() => `${window.location.pathname}${window.location.search}${window.location.hash}`);
+  const [routeKey, setRouteKey] = useState(() => `${window.location.pathname}${window.location.search}`);
 
   const syncRoute = () => {
     setRoute(parseRoute());
-    setRouteKey(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+    setRouteKey(`${window.location.pathname}${window.location.search}`);
   };
 
   useEffect(() => {
-    // Keep #/schedule-manager as hash route; normalize other #/ URLs to clean path URLs
+    // Normalize any legacy #/ or .html URL to a clean / path
     if (window.location.hash && window.location.hash.startsWith('#/')) {
       const rawHash = window.location.hash.substring(1); // e.g. /book?courseId=...
       const [hPath, hQuery] = rawHash.split('?');
-      const cleanPath = (hPath || '/').replace(/\.html$/, '') || '/';
-      if (!cleanPath.toLowerCase().startsWith('/schedule-manager') && !cleanPath.toLowerCase().startsWith('/home-manager')) {
-        const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
-        const cleanUrl = `${cleanPath}${mergedQuery}`;
-        window.history.replaceState({}, '', cleanUrl);
-        syncRoute();
-      }
-    } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/schedule-manager') {
-      window.history.replaceState({}, '', `/#/schedule-manager${window.location.search || ''}`);
-    } else if (window.location.pathname.replace(/\.html$/, '').toLowerCase() === '/home-manager') {
-      window.history.replaceState({}, '', `/#/home-manager${window.location.search || ''}`);
-    } else if (window.location.pathname.endsWith('.html')) {
-      const cleanPath = window.location.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
-      window.history.replaceState({}, '', `${cleanPath}${window.location.search || ''}`);
+      let cleanPath = (hPath || '/').replace(/\.html$/i, '').replace(/\/index$/i, '').replace(/\/+$/, '') || '/';
+      if (cleanPath.toLowerCase() === '/home') cleanPath = '/';
+      const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
+      window.history.replaceState({}, '', `${cleanPath}${mergedQuery}`);
+      syncRoute();
+    } else if (/\.html$/i.test(window.location.pathname) || /\/index$/i.test(window.location.pathname) || window.location.pathname.toLowerCase() === '/home' || (window.location.pathname.length > 1 && window.location.pathname.endsWith('/'))) {
+      let cleanPath = window.location.pathname.replace(/\.html$/i, '').replace(/\/index$/i, '').replace(/\/+$/, '') || '/';
+      if (cleanPath.toLowerCase() === '/home') cleanPath = '/';
+      window.history.replaceState({}, '', `${cleanPath}${window.location.search || ''}${window.location.hash || ''}`);
     }
 
     const handlePop = () => {
+      if (window.location.hash && window.location.hash.startsWith('#/')) {
+        const rawHash = window.location.hash.substring(1);
+        const [hPath, hQuery] = rawHash.split('?');
+        let cleanPath = (hPath || '/').replace(/\.html$/i, '').replace(/\/index$/i, '').replace(/\/+$/, '') || '/';
+        if (cleanPath.toLowerCase() === '/home') cleanPath = '/';
+        const mergedQuery = hQuery ? `?${hQuery}` : (window.location.search || '');
+        window.history.replaceState({}, '', `${cleanPath}${mergedQuery}`);
+      }
       syncRoute();
       window.scrollTo(0, 0);
     };
@@ -89,16 +92,15 @@ export default function App() {
           if (rawHref.startsWith('#/') || rawHref.startsWith('/#/')) {
             const stripped = rawHref.startsWith('/#/') ? rawHref.substring(2) : rawHref.substring(1);
             const [p, q] = stripped.split('?');
-            targetPath = p ? (p.startsWith('/') ? p : `/${p}`) : '/';
+            const cleanHashPath = (p || '').replace(/^\/|\/$/g, '').replace(/\.html$/i, '');
+            targetPath = (cleanHashPath && cleanHashPath !== 'home' && cleanHashPath !== 'index') ? `/${cleanHashPath}` : '/';
             targetSearch = q ? `?${q}` : '';
           } else {
-            const cleanPath = url.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/, '');
+            const cleanPath = url.pathname.replace(/^\/|\/$/g, '').replace(/\.html$/i, '');
             targetPath = (cleanPath && cleanPath !== 'home' && cleanPath !== 'index') ? `/${cleanPath}` : '/';
             targetSearch = url.search || '';
           }
-          const nextUrl = (targetPath.toLowerCase().startsWith('/schedule-manager') || targetPath.toLowerCase().startsWith('/home-manager'))
-            ? `/#${targetPath}${targetSearch}`
-            : `${targetPath}${targetSearch}`;
+          const nextUrl = `${targetPath}${targetSearch}`;
           if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
             window.history.pushState({}, '', nextUrl);
           }

@@ -21,7 +21,19 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  let reqPath = decodeURI(req.url.split('?')[0]);
+  const [rawPath, rawQuery] = req.url.split('?');
+  const decodedPath = decodeURI(rawPath || '/');
+  const querySuffix = rawQuery ? `?${rawQuery}` : '';
+
+  if (decodedPath !== '/' && (/\.html$/i.test(decodedPath) || /\/index$/i.test(decodedPath))) {
+    let clean = decodedPath.replace(/\.html$/i, '').replace(/\/index$/i, '').replace(/\/+$/, '') || '/';
+    if (clean.toLowerCase() === '/home') clean = '/';
+    res.writeHead(301, { Location: `${clean}${querySuffix}` });
+    res.end();
+    return;
+  }
+
+  let reqPath = decodedPath;
   if (reqPath === '/' || reqPath === '') {
     reqPath = '/index.html';
   }
@@ -31,6 +43,11 @@ const server = http.createServer((req, res) => {
     filePath = path.join(filePath, 'index.html');
   } else if (!fs.existsSync(filePath) && fs.existsSync(filePath + '.html')) {
     filePath = filePath + '.html';
+  } else if (!fs.existsSync(filePath) && !path.extname(reqPath)) {
+    const fallbackIndex = path.join(SERVE_DIR, 'index.html');
+    if (fs.existsSync(fallbackIndex)) {
+      filePath = fallbackIndex;
+    }
   }
 
   fs.readFile(filePath, (err, content) => {

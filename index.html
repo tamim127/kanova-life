@@ -10,6 +10,27 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="apple-touch-icon" href="/favicon.png">
+  <script>
+    (function () {
+      try {
+        var p = window.location.pathname || '/';
+        var h = window.location.hash || '';
+        var s = window.location.search || '';
+        if (h.indexOf('#/') === 0) {
+          var raw = h.substring(1).split('?');
+          var cp = (raw[0] || '/').replace(/\.html$/i, '').replace(/\/index$/i, '') || '/';
+          if (cp.charAt(0) !== '/') cp = '/' + cp;
+          if (cp.toLowerCase() === '/home') cp = '/';
+          var cq = raw[1] ? ('?' + raw[1]) : s;
+          window.history.replaceState(null, '', cp + cq);
+        } else if (/\.html$/i.test(p) || /\/index$/i.test(p) || p.toLowerCase() === '/home' || (p.length > 1 && p.endsWith('/'))) {
+          var clean = p.replace(/\.html$/i, '').replace(/\/index$/i, '').replace(/\/+$/, '') || '/';
+          if (clean.toLowerCase() === '/home') clean = '/';
+          window.history.replaceState(null, '', clean + s + h);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script type="importmap">
   {
     "imports": {

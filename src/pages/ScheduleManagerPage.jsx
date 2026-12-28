@@ -345,7 +345,7 @@ export default function ScheduleManagerPage() {
         <ManagerLoginCard
           title="Course Schedule Manager"
           description="Protected admin area. Sign in with your authorized Wix account to manage course dates, venues, capacities, and location emails."
-          switchHref="/#/home-manager"
+          switchHref="/home-manager"
           switchLabel="🏠 Home Page Manager →"
           loginEmail={loginEmail}
           setLoginEmail={setLoginEmail}
@@ -364,8 +364,8 @@ export default function ScheduleManagerPage() {
 
   return (
     <div style={{ background: '#f1f5f9', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: '#0b1329', color: '#fff', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div className="manager-topbar">
+        <div className="manager-topbar-left">
           <a href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} title="Go to Kanova Life Home">
             <img src="/images/logo-light.png" alt="Kanova Life" style={{ height: '36px', width: 'auto', display: 'block' }} />
           </a>
@@ -374,9 +374,9 @@ export default function ScheduleManagerPage() {
             Protected ({session.email})
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="manager-topbar-actions">
           <a
-            href="/#/home-manager"
+            href="/home-manager"
             style={{
               background: '#1e293b',
               color: '#fff',
@@ -400,7 +400,7 @@ export default function ScheduleManagerPage() {
         </div>
       </div>
 
-      <div className="container" style={{ padding: '28px 20px', flex: 1, maxWidth: '1120px' }}>
+      <div className="container manager-main">
         <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
           <button
             type="button"

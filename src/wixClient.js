@@ -2491,7 +2491,7 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
       body: JSON.stringify({
         email: cleanEmail,
         redirect: {
-          url: `${origin}/#/schedule-manager`,
+          url: `${origin}/schedule-manager`,
           clientId: WIX_CONFIG.clientId
         }
       })

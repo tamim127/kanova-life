@@ -45,7 +45,7 @@ function ImageField({ label, value, onChange }) {
     <div>
       <label className="form-label">{label}</label>
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: '240px', display: 'grid', gap: '8px' }}>
+        <div className="manager-image-fields">
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               ref={fileInputRef}
@@ -826,7 +826,7 @@ export default function HomeManagerPage() {
         <ManagerLoginCard
           title="Home Page Manager"
           description="Protected admin area. Sign in with your authorized Wix account to edit every heading, text, button, image, highlight, FAQ, and footer element on your Home Page."
-          switchHref="/#/schedule-manager"
+          switchHref="/schedule-manager"
           switchLabel="📅 Schedule Manager →"
           loginEmail={loginEmail}
           setLoginEmail={setLoginEmail}
@@ -860,8 +860,8 @@ export default function HomeManagerPage() {
 
   return (
     <div style={{ background: '#f1f5f9', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ background: '#0b1329', color: '#fff', padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div className="manager-topbar">
+        <div className="manager-topbar-left">
           <a href="/" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} title="Go to Kanova Life Home">
             <img src="/images/logo-light.png" alt="Kanova Life" style={{ height: '36px', width: 'auto', display: 'block' }} />
           </a>
@@ -870,9 +870,9 @@ export default function HomeManagerPage() {
             Protected ({session.email})
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="manager-topbar-actions">
           <a
-            href="/#/schedule-manager"
+            href="/schedule-manager"
             style={{
               background: '#1e293b',
               color: '#fff',
@@ -902,7 +902,7 @@ export default function HomeManagerPage() {
         </div>
       </div>
 
-      <div className="container" style={{ padding: '28px 20px', flex: 1, maxWidth: '1120px' }}>
+      <div className="container manager-main">
         <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
           {navSections.map((s) => (
             <button
@@ -948,7 +948,7 @@ export default function HomeManagerPage() {
                   </button>
                 </div>
                 <div style={{ display: 'grid', gap: '14px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 190px) 1fr', gap: '12px' }}>
+                  <div className="manager-grid-hero-badge">
                     <div>
                       <label className="form-label">Badge Icon (Optional)</label>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1242,8 +1242,7 @@ export default function HomeManagerPage() {
                       </p>
                     </div>
                     <select
-                      className="form-select"
-                      style={{ width: 'auto', minWidth: '220px' }}
+                      className="form-select manager-filter-select"
                       value={courseFilterCat}
                       onChange={(e) => setCourseFilterCat(e.target.value)}
                     >
@@ -1482,7 +1481,7 @@ export default function HomeManagerPage() {
                           )}
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                      <div className="manager-grid-title-order">
                         <div>
                           <label className="form-label">Card Title</label>
                           <input
@@ -1538,7 +1537,7 @@ export default function HomeManagerPage() {
 
                 <form onSubmit={handleAddHighlight} style={{ padding: '16px', border: '1px dashed #94a3b8', borderRadius: '10px', display: 'grid', gap: '10px' }}>
                   <strong>+ Add New Highlight Card</strong>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '10px' }}>
+                  <div className="manager-grid-title-order">
                     <input type="text" required className="form-input" placeholder="Card Title" value={newHighlight.title} onChange={(e) => setNewHighlight({ ...newHighlight, title: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newHighlight.order} onChange={(e) => setNewHighlight({ ...newHighlight, order: Number(e.target.value) })} />
                   </div>
@@ -1682,7 +1681,7 @@ export default function HomeManagerPage() {
                           )}
                         </div>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px 90px', gap: '10px' }}>
+                      <div className="manager-grid-faq">
                         <input
                           type="text"
                           className="form-input"
@@ -1731,7 +1730,7 @@ export default function HomeManagerPage() {
 
                 <form onSubmit={handleAddFaq} style={{ padding: '16px', border: '1px dashed #94a3b8', borderRadius: '10px', display: 'grid', gap: '10px' }}>
                   <strong>+ Add New FAQ</strong>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px 90px', gap: '10px' }}>
+                  <div className="manager-grid-faq">
                     <input type="text" required className="form-input" placeholder="Question" value={newFaq.q} onChange={(e) => setNewFaq({ ...newFaq, q: e.target.value })} />
                     <input type="text" className="form-input" placeholder="Category (optional)" value={newFaq.category || ''} onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newFaq.order} onChange={(e) => setNewFaq({ ...newFaq, order: Number(e.target.value) })} />
@@ -1797,7 +1796,7 @@ export default function HomeManagerPage() {
                       {savingKey === 'ft-locations' ? 'Saving...' : 'Save Locations Line'}
                     </button>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', gap: '10px' }}>
+                  <div className="manager-grid-locations">
                     <div>
                       <label className="form-label">Label</label>
                       <input
@@ -1838,7 +1837,7 @@ export default function HomeManagerPage() {
                   </div>
                   <div style={{ display: 'grid', gap: '10px' }}>
                     {footerQuickLinks.map((ql, idx) => (
-                      <div key={ql.id || idx} style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                      <div key={ql.id || idx} className="manager-grid-footer-link" style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff' }}>
                         <input
                           type="text"
                           className="form-input"
@@ -1896,7 +1895,7 @@ export default function HomeManagerPage() {
                       </div>
                     ))}
                   </div>
-                  <form onSubmit={(e) => handleAddFooterLink(e, 'quick_link')} style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                  <form onSubmit={(e) => handleAddFooterLink(e, 'quick_link')} className="manager-grid-footer-link" style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1' }}>
                     <input type="text" required className="form-input" placeholder="New Link Title" value={newQuickLink.title} onChange={(e) => setNewQuickLink({ ...newQuickLink, title: e.target.value })} />
                     <input type="text" required className="form-input" placeholder="/page-url" value={newQuickLink.linkUrl} onChange={(e) => setNewQuickLink({ ...newQuickLink, linkUrl: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newQuickLink.order} onChange={(e) => setNewQuickLink({ ...newQuickLink, order: Number(e.target.value) })} />
@@ -1925,7 +1924,7 @@ export default function HomeManagerPage() {
                   </div>
                   <div style={{ display: 'grid', gap: '10px' }}>
                     {footerCerts.map((cert, idx) => (
-                      <div key={cert.id || idx} style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                      <div key={cert.id || idx} className="manager-grid-footer-link" style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff' }}>
                         <input
                           type="text"
                           className="form-input"
@@ -1983,7 +1982,7 @@ export default function HomeManagerPage() {
                       </div>
                     ))}
                   </div>
-                  <form onSubmit={(e) => handleAddFooterLink(e, 'certification')} style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1', display: 'grid', gridTemplateColumns: '1fr 1fr 80px auto', gap: '8px', alignItems: 'center' }}>
+                  <form onSubmit={(e) => handleAddFooterLink(e, 'certification')} className="manager-grid-footer-link" style={{ paddingTop: '8px', borderTop: '1px dashed #cbd5e1' }}>
                     <input type="text" required className="form-input" placeholder="New Certification Title" value={newCert.title} onChange={(e) => setNewCert({ ...newCert, title: e.target.value })} />
                     <input type="text" required className="form-input" placeholder="/course-detail?course=..." value={newCert.linkUrl} onChange={(e) => setNewCert({ ...newCert, linkUrl: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newCert.order} onChange={(e) => setNewCert({ ...newCert, order: Number(e.target.value) })} />

@@ -17,8 +17,8 @@ export default function ManagerLoginCard({
   onForgotPassword
 }) {
   return (
-    <div style={{ minHeight: '100vh', background: '#0b1329', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div style={{ background: '#fff', borderRadius: '16px', padding: '36px', maxWidth: '420px', width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}>
+    <div style={{ minHeight: '100vh', background: '#0b1329', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+      <div className="manager-login-card">
         <div style={{ marginBottom: '18px' }}>
           <a href="/" style={{ display: 'inline-block', marginBottom: '12px', textDecoration: 'none' }} title="Go to Kanova Life Home">
             <img src="/images/logo.png" alt="Kanova Life" style={{ height: '40px', width: 'auto', display: 'block' }} />
