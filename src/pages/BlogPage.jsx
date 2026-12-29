@@ -2,11 +2,22 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import wixClient from '../wixClient';
+import { applyPageSeo } from '../utils/seo';
 
 export default function BlogPage() {
   const [blogs, setBlogs] = useState([]);
   const [pageContent, setPageContent] = useState(() => wixClient.getDefaultPageContent('blog'));
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const hero = pageContent?.hero || wixClient.getDefaultPageContent('blog').hero;
+    applyPageSeo({
+      title: hero.title || 'First Aid & Safety Insights',
+      description: hero.subtitle || 'Practical guides and training updates from Canadian Red Cross certified instructors.',
+      canonicalUrl: 'https://www.kanovalife.ca/blog',
+      ogType: 'website',
+    });
+  }, [pageContent]);
 
   useEffect(() => {
     let isMounted = true;

@@ -186,8 +186,10 @@ export default function HomeManagerPage() {
   });
   const [faqSecForm, setFaqSecForm] = useState({
     eyebrow: '',
-    title: ''
+    title: '',
+    allTabLabel: 'All Questions'
   });
+  const [faqCategoriesList, setFaqCategoriesList] = useState([]);
   const [faqsList, setFaqsList] = useState([]);
   const [newFaq, setNewFaq] = useState({ q: '', a: '', order: 13 });
 
@@ -320,13 +322,19 @@ export default function HomeManagerPage() {
       });
 
       const fs = { ...defaults.faq_section, ...(pc.faq_section || {}) };
+      const fsExtra = wixClient.parseSectionJson(fs.points, {
+        allTabLabel: 'All Questions',
+        categories: []
+      });
       setFaqSecForm({
         eyebrow: fs.eyebrow || '',
-        title: fs.title || ''
+        title: fs.title || '',
+        allTabLabel: fsExtra.allTabLabel || 'All Questions'
       });
 
       const fqArr = fq && fq.length ? fq : wixClient.getDefaultFAQs();
       setFaqsList(fqArr);
+      setFaqCategoriesList(wixClient.getFaqCategories(fqArr, fsExtra.categories));
       setNewFaq((prev) => ({ ...prev, order: fqArr.length + 1 }));
 
       const defaultFt = wixClient.getDefaultFooterContent();
@@ -534,10 +542,35 @@ export default function HomeManagerPage() {
     buttonLink: corporateForm.buttonLink
   }, 'Corporate / Group Training CTA');
 
-  const saveFaqSec = () => saveSection('faq_section', {
-    eyebrow: faqSecForm.eyebrow,
-    title: faqSecForm.title
-  }, 'FAQ Section Header');
+  const moveFaqCategory = (idx, dir) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= faqCategoriesList.length) return;
+    const next = [...faqCategoriesList];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    setFaqCategoriesList(next.map((c, i) => ({ ...c, order: i + 1 })));
+  };
+
+  const saveFaqSec = () => {
+    const sortedCats = [...faqCategoriesList]
+      .map((c, idx) => ({
+        key: (c.key || c.label || '').trim(),
+        label: (c.label || c.key || '').trim(),
+        order: Number(c.order) || idx + 1
+      }))
+      .filter((c) => c.key && c.label)
+      .sort((a, b) => a.order - b.order)
+      .map((c, idx) => ({ ...c, order: idx + 1 }));
+    setFaqCategoriesList(sortedCats);
+    return saveSection('faq_section', {
+      eyebrow: faqSecForm.eyebrow,
+      title: faqSecForm.title,
+      points: JSON.stringify({
+        allTabLabel: (faqSecForm.allTabLabel || '').trim() || 'All Questions',
+        categories: sortedCats
+      })
+    }, 'FAQ Header & Category Tabs');
+  };
 
   const handleSaveHighlightItem = async (item) => {
     setSavingKey(`hl-${item.id}`);
@@ -595,6 +628,7 @@ export default function HomeManagerPage() {
       await wixClient.saveFAQ(faq);
       const refreshed = await wixClient.getFAQs();
       setFaqsList(refreshed);
+      setFaqCategoriesList((prev) => wixClient.getFaqCategories(refreshed, prev));
       setStatusMsg({ type: 'success', text: 'Saved FAQ item!' });
     } catch (err) {
       setStatusMsg({ type: 'error', text: err?.message || 'Failed to save FAQ.' });
@@ -612,6 +646,7 @@ export default function HomeManagerPage() {
       await wixClient.saveFAQ(newFaq);
       const refreshed = await wixClient.getFAQs();
       setFaqsList(refreshed);
+      setFaqCategoriesList((prev) => wixClient.getFaqCategories(refreshed, prev));
       setNewFaq({ q: '', a: '', order: refreshed.length + 1 });
       setStatusMsg({ type: 'success', text: 'Added new FAQ!' });
     } catch (err) {
@@ -629,6 +664,7 @@ export default function HomeManagerPage() {
       await wixClient.deleteFAQ(faq.id);
       const refreshed = await wixClient.getFAQs();
       setFaqsList(refreshed);
+      setFaqCategoriesList((prev) => wixClient.getFaqCategories(refreshed, prev));
       setStatusMsg({ type: 'success', text: 'Deleted FAQ item.' });
     } catch (err) {
       setStatusMsg({ type: 'error', text: err?.message || 'Failed to delete FAQ.' });
@@ -1648,10 +1684,10 @@ export default function HomeManagerPage() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
                     <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>8. Frequently Asked Questions (FAQs)</h2>
-                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit section heading and add, edit, or remove FAQ questions &amp; answers.</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '4px 0 0' }}>Edit section heading, FAQ category tabs &amp; order, and add, edit, or remove FAQ questions &amp; answers.</p>
                   </div>
                   <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'faq_section'} onClick={saveFaqSec}>
-                    {savingKey === 'faq_section' ? 'Saving...' : 'Save FAQ Header'}
+                    {savingKey === 'faq_section' ? 'Saving...' : 'Save Header & Categories'}
                   </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border)' }}>
@@ -1663,7 +1699,89 @@ export default function HomeManagerPage() {
                     <label className="form-label">Heading</label>
                     <input type="text" className="form-input" value={faqSecForm.title} onChange={(e) => setFaqSecForm({ ...faqSecForm, title: e.target.value })} />
                   </div>
+                  <div>
+                    <label className="form-label">&quot;All Questions&quot; Tab Label</label>
+                    <input type="text" className="form-input" value={faqSecForm.allTabLabel} onChange={(e) => setFaqSecForm({ ...faqSecForm, allTabLabel: e.target.value })} />
+                  </div>
                 </div>
+
+                {/* FAQ Category Tabs & Ordering */}
+                {faqCategoriesList.length > 0 && (
+                  <div style={{ marginBottom: '22px', paddingBottom: '20px', borderBottom: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0 }}>FAQ Category Tabs &amp; Order ({faqCategoriesList.length})</h3>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: '2px 0 0' }}>
+                          Rename category tabs and use Up/Down arrows or Order numbers to rearrange how tabs appear on your Home Page.
+                        </p>
+                      </div>
+                      <button type="button" className="btn btn-primary btn-sm" disabled={savingKey === 'faq_section'} onClick={saveFaqSec}>
+                        {savingKey === 'faq_section' ? 'Saving...' : 'Save Category Tabs'}
+                      </button>
+                    </div>
+                    <div style={{ display: 'grid', gap: '10px' }}>
+                      {faqCategoriesList.map((cat, idx) => (
+                        <div key={cat.key} className="manager-grid-faq-cat" style={{ padding: '10px 12px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc' }}>
+                          <div>
+                            <label className="form-label" style={{ marginBottom: '4px' }}>
+                              Tab Label {cat.label !== cat.key ? <span style={{ fontWeight: 500, color: '#64748b', fontSize: '0.76rem' }}>(CMS category: {cat.key})</span> : null}
+                            </label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={cat.label}
+                              onChange={(e) => {
+                                const next = [...faqCategoriesList];
+                                next[idx] = { ...next[idx], label: e.target.value };
+                                setFaqCategoriesList(next);
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label" style={{ marginBottom: '4px' }}>Order</label>
+                            <input
+                              type="number"
+                              min="1"
+                              className="form-input"
+                              value={cat.order ?? idx + 1}
+                              onChange={(e) => {
+                                const next = [...faqCategoriesList];
+                                next[idx] = { ...next[idx], order: Number(e.target.value) };
+                                setFaqCategoriesList(next);
+                              }}
+                            />
+                          </div>
+                          <div style={{ display: 'flex', gap: '6px', alignSelf: 'end' }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={idx === 0}
+                              onClick={() => moveFaqCategory(idx, -1)}
+                              title="Move Up"
+                            >
+                              ↑ Up
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={idx === faqCategoriesList.length - 1}
+                              onClick={() => moveFaqCategory(idx, 1)}
+                              title="Move Down"
+                            >
+                              ↓ Down
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <datalist id="faq-cat-options">
+                  {faqCategoriesList.map((cat) => (
+                    <option key={cat.key} value={cat.key} />
+                  ))}
+                </datalist>
 
                 <div style={{ display: 'grid', gap: '12px', marginBottom: '20px' }}>
                   {faqsList.map((faq, idx) => (
@@ -1694,6 +1812,7 @@ export default function HomeManagerPage() {
                         />
                         <input
                           type="text"
+                          list="faq-cat-options"
                           className="form-input"
                           placeholder="Category"
                           value={faq.category || ''}
@@ -1732,7 +1851,7 @@ export default function HomeManagerPage() {
                   <strong>+ Add New FAQ</strong>
                   <div className="manager-grid-faq">
                     <input type="text" required className="form-input" placeholder="Question" value={newFaq.q} onChange={(e) => setNewFaq({ ...newFaq, q: e.target.value })} />
-                    <input type="text" className="form-input" placeholder="Category (optional)" value={newFaq.category || ''} onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })} />
+                    <input type="text" list="faq-cat-options" className="form-input" placeholder="Category (optional)" value={newFaq.category || ''} onChange={(e) => setNewFaq({ ...newFaq, category: e.target.value })} />
                     <input type="number" className="form-input" placeholder="Order" value={newFaq.order} onChange={(e) => setNewFaq({ ...newFaq, order: Number(e.target.value) })} />
                   </div>
                   <textarea rows={2} required className="form-textarea" placeholder="Answer" value={newFaq.a} onChange={(e) => setNewFaq({ ...newFaq, a: e.target.value })} />

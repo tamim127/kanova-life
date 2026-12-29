@@ -25,7 +25,7 @@ function parseRoute() {
   if (r.startsWith('course-detail')) return 'course-detail';
   if (r.startsWith('book')) return 'book';
   if (r.startsWith('locations')) return 'locations';
-  if (r.startsWith('blog-detail')) return 'blog-detail';
+  if (r.startsWith('blog-detail') || r.startsWith('blog/')) return 'blog-detail';
   if (r.startsWith('blog')) return 'blog';
   if (r.startsWith('about')) return 'about';
   if (r.startsWith('contact')) return 'contact';

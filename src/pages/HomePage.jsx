@@ -11,7 +11,7 @@ export default function HomePage() {
   const [faqs, setFaqs] = useState([]);
   const [pageContent, setPageContent] = useState({});
   const [openFaq, setOpenFaq] = useState(null);
-  const [activeFaqCat, setActiveFaqCat] = useState('Course Options and Availability');
+  const [activeFaqCat, setActiveFaqCat] = useState('');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
 
@@ -96,6 +96,10 @@ export default function HomePage() {
     successMessage: '🎉 Thank you for subscribing! You will receive our latest course updates and offers.'
   });
   const faqSec = { ...defaultContent.faq_section, ...(pageContent.faq_section || {}) };
+  const faqExtra = wixClient.parseSectionJson(faqSec.points, {
+    allTabLabel: 'All Questions',
+    categories: []
+  });
 
   const displayedList = courses.length ? courses : wixClient.getDefaultCourses();
   const displayedHighlights = highlights.length ? highlights : wixClient.getDefaultHomeHighlights();
@@ -406,20 +410,21 @@ export default function HomePage() {
               <h2 className="section-title">{faqSec.title || "Frequently Asked Questions"}</h2>
             </div>
             {(() => {
-              const faqCategories = [];
-              displayedFaqs.forEach((f) => {
-                const cat = (f.category || '').trim();
-                if (cat && cat !== 'General' && !faqCategories.includes(cat)) {
-                  faqCategories.push(cat);
-                }
-              });
+              const faqCategories = wixClient.getFaqCategories(displayedFaqs, faqExtra.categories);
               const hasCategories = faqCategories.length > 1;
+              const matchedCat = faqCategories.find(
+                (c) => c.key === activeFaqCat || c.label === activeFaqCat
+              );
               const selectedCat = hasCategories
-                ? (activeFaqCat === 'all' || faqCategories.includes(activeFaqCat) ? activeFaqCat : faqCategories[0])
+                ? (activeFaqCat === 'all' ? 'all' : (matchedCat ? matchedCat.key : faqCategories[0].key))
                 : 'all';
-              const visibleFaqs = selectedCat === 'all'
+              const activeCatObj = faqCategories.find((c) => c.key === selectedCat);
+              const visibleFaqs = selectedCat === 'all' || !activeCatObj
                 ? displayedFaqs
-                : displayedFaqs.filter((f) => (f.category || '').trim() === selectedCat);
+                : displayedFaqs.filter((f) => {
+                    const fCat = (f.category || '').trim().toLowerCase();
+                    return fCat === activeCatObj.key.toLowerCase() || fCat === activeCatObj.label.toLowerCase();
+                  });
               return (
                 <>
                   {hasCategories && (
@@ -427,15 +432,15 @@ export default function HomePage() {
                       <div className="category-nav">
                         {faqCategories.map((cat) => (
                           <button
-                            key={cat}
+                            key={cat.key}
                             type="button"
-                            className={`category-tab ${selectedCat === cat ? 'active' : ''}`}
+                            className={`category-tab ${selectedCat === cat.key ? 'active' : ''}`}
                             onClick={() => {
-                              setActiveFaqCat(cat);
+                              setActiveFaqCat(cat.key);
                               setOpenFaq(null);
                             }}
                           >
-                            {cat}
+                            {cat.label}
                           </button>
                         ))}
                         <button
@@ -446,7 +451,7 @@ export default function HomePage() {
                             setOpenFaq(null);
                           }}
                         >
-                          All Questions ({displayedFaqs.length})
+                          {faqExtra.allTabLabel || 'All Questions'} ({displayedFaqs.length})
                         </button>
                       </div>
                     </div>

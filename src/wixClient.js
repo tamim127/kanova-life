@@ -1987,6 +1987,54 @@ Taking an in-person first aid and CPR course gives you the hands-on muscle memor
     return result;
   }
 
+  getFaqCategories(faqs = [], categoryOverrides = null) {
+    const rawCats = [];
+    const seenRaw = new Set();
+
+    (faqs || []).forEach((f) => {
+      const cat = (f?.category || '').trim();
+      const lower = cat.toLowerCase();
+      if (cat && lower !== 'general' && !seenRaw.has(lower)) {
+        seenRaw.add(lower);
+        rawCats.push(cat);
+      }
+    });
+
+    const result = [];
+    const coveredLower = new Set();
+
+    if (Array.isArray(categoryOverrides) && categoryOverrides.length > 0) {
+      const sortedOverrides = [...categoryOverrides]
+        .map((ov, idx) => ({
+          key: (ov?.key || ov?.label || '').trim(),
+          label: (ov?.label || ov?.key || '').trim(),
+          order: Number(ov?.order) || idx + 1
+        }))
+        .filter((ov) => ov.key && ov.label)
+        .sort((a, b) => a.order - b.order);
+
+      sortedOverrides.forEach((ov) => {
+        const keyLower = ov.key.toLowerCase();
+        const labelLower = ov.label.toLowerCase();
+        if (seenRaw.has(keyLower) || seenRaw.has(labelLower)) {
+          result.push({ key: ov.key, label: ov.label, order: result.length + 1 });
+          coveredLower.add(keyLower);
+          coveredLower.add(labelLower);
+        }
+      });
+    }
+
+    rawCats.forEach((cat) => {
+      const lower = cat.toLowerCase();
+      if (!coveredLower.has(lower)) {
+        coveredLower.add(lower);
+        result.push({ key: cat, label: cat, order: result.length + 1 });
+      }
+    });
+
+    return result;
+  }
+
   getDefaultCourses() {
     return [
       // 1. Standard First Aid Courses (Intermediate First Aid)
