@@ -58,7 +58,7 @@ export default function ContactPage() {
 
       <div style={{ flex: 1 }}>
         <section className="detail-hero" style={{ paddingBottom: '40px' }}>
-          <div className="container" style={{ maxWidth: '940px' }}>
+          <div className="container" style={{ maxWidth: '1280px' }}>
             <p className="section-eyebrow" style={{ marginBottom: '10px' }}>
               {hero.eyebrow || 'GET IN TOUCH'}
             </p>
@@ -72,7 +72,7 @@ export default function ContactPage() {
         </section>
 
         <section className="section" style={{ background: '#f8fafc', paddingTop: '44px', paddingBottom: '64px' }}>
-          <div className="container" style={{ maxWidth: '940px' }}>
+          <div className="container" style={{ maxWidth: '1280px' }}>
             {/* Two Prominently Highlighted Information Boxes */}
             <div
               style={{

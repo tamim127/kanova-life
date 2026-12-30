@@ -1687,23 +1687,13 @@ class WixClient {
         hero: {
           eyebrow: "TRAINING POLICIES & TERMS",
           title: "Kanova Life Course Policies",
-          subtitle: "Important information regarding registration, rescheduling, online course completion, attendance, and refunds."
+          subtitle: "Important information regarding registration, rescheduling, online course completion, attendance, privacy, and refunds."
         },
-        refund: {
-          title: "No Refund Policy",
-          description: "Kanova Life maintains a strict no-refund policy, as significant preparation goes into planning each training session, reserving venues, and scheduling certified instructors. Once a booking is confirmed, course fees are non-refundable."
-        },
-        rescheduling: {
-          title: "Rescheduling & Course Credit Policy (48 Hours Notice)",
-          description: "If you need to change your training date, please contact us by email or phone at least 48 hours prior to your scheduled in-person session. With 48+ hours advance notice, we will be happy to reschedule you to another upcoming date or hold a course credit for you. Requests made within 48 hours of the session or no-shows are subject to a rebooking fee."
-        },
-        onlineCompletion: {
-          title: "Blended Learning & Online Course Requirement",
-          description: "For all Blended courses (such as Standard First Aid Blended, Emergency First Aid Blended, and CPR/AED Level C Blended), the self-paced online learning module must be 100% completed before attending your in-person classroom session. Participants who arrive without completing the online portion will not be permitted to join the classroom training and will need to reschedule."
-        },
-        attendance: {
-          title: "Attendance, Certification & Privacy",
-          description: "To receive your Canadian Red Cross certification (valid for 3 years for First Aid/CPR or 1 year for BLS), participants must achieve 100% attendance, demonstrate all required practical skills, and score at least 75% on the written evaluation. Personal registration information is used solely for course administration and Canadian Red Cross certification issuance."
+        cta: {
+          title: "Questions About Policies?",
+          description: "Reach out to our team before your session date and we will be happy to help.",
+          buttonText: "Contact us",
+          buttonLink: "/contact"
         }
       };
     }

@@ -73,7 +73,7 @@ export default function FeedbackPage() {
 
       <div style={{ flex: 1 }}>
         <section className="detail-hero" style={{ paddingBottom: '40px' }}>
-          <div className="container" style={{ maxWidth: '820px' }}>
+          <div className="container" style={{ maxWidth: '1280px' }}>
             <p className="section-eyebrow" style={{ marginBottom: '10px' }}>
               {hero.eyebrow || 'YOUR VOICE MATTERS'}
             </p>
@@ -87,7 +87,7 @@ export default function FeedbackPage() {
         </section>
 
         <section className="section" style={{ background: '#f8fafc', paddingTop: '44px', paddingBottom: '64px' }}>
-          <div className="container" style={{ maxWidth: '820px' }}>
+          <div className="container" style={{ maxWidth: '1280px' }}>
             <div className="booking-card" style={{ padding: '28px', borderTop: '4px solid var(--primary)' }}>
               {submitted ? (
                 <div style={{ textAlign: 'center', padding: '20px 8px' }}>

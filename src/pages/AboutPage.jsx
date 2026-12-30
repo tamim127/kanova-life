@@ -56,7 +56,7 @@ export default function AboutPage() {
       <div style={{ flex: 1 }}>
         {/* Hero Section */}
         <section className="detail-hero" style={{ paddingBottom: '48px' }}>
-          <div className="container" style={{ maxWidth: '940px' }}>
+          <div className="container" style={{ maxWidth: '1280px' }}>
             <p className="section-eyebrow" style={{ marginBottom: '10px' }}>
               {hero.eyebrow || 'ABOUT KANOVA LIFE'}
             </p>
@@ -89,7 +89,7 @@ export default function AboutPage() {
 
         {/* Story & Purpose */}
         <section className="section" style={{ background: '#f8fafc', paddingTop: '52px', paddingBottom: '52px' }}>
-          <div className="container" style={{ maxWidth: '940px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
+          <div className="container" style={{ maxWidth: '1280px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
             <div className="booking-card" style={{ borderLeft: '4px solid var(--primary)', padding: '28px' }}>
               {story.eyebrow && <p className="section-eyebrow" style={{ marginBottom: '6px' }}>{story.eyebrow}</p>}
               <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--secondary)', marginBottom: '14px' }}>

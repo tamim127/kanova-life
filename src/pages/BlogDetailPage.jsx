@@ -116,6 +116,7 @@ function renderPlainBlocks(content = '') {
 export default function BlogDetailPage() {
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -149,6 +150,31 @@ export default function BlogDetailPage() {
     const description = (blog.seoDescription || blog.description || blog.excerpt || '').trim();
     const keywords = buildKeywordList(blog.primaryKeyword, blog.secondaryKeywords);
     const img = blog.imageUrl || 'https://static.wixstatic.com/media/0ec70773d1ca4891a636a4623e110cc9.jpg';
+  const shareSlug = (blog.slug || blog.id || '').trim();
+  const shareUrl = shareSlug
+    ? `https://www.kanovalife.ca/blog-detail?slug=${encodeURIComponent(shareSlug)}`
+    : (typeof window !== 'undefined' ? window.location.href : 'https://www.kanovalife.ca/blog');
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedTitle = encodeURIComponent(blog.title || 'Kanova Life Safety & Training');
+
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const input = document.createElement('input');
+        input.value = shareUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
     applyPageSeo({
       title: blog.title,
@@ -206,6 +232,31 @@ export default function BlogDetailPage() {
   }
 
   const img = blog.imageUrl || 'https://static.wixstatic.com/media/0ec70773d1ca4891a636a4623e110cc9.jpg';
+  const shareSlug = (blog.slug || blog.id || '').trim();
+  const shareUrl = shareSlug
+    ? `https://www.kanovalife.ca/blog-detail?slug=${encodeURIComponent(shareSlug)}`
+    : (typeof window !== 'undefined' ? window.location.href : 'https://www.kanovalife.ca/blog');
+  const encodedUrl = encodeURIComponent(shareUrl);
+  const encodedTitle = encodeURIComponent(blog.title || 'Kanova Life Safety & Training');
+
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const input = document.createElement('input');
+        input.value = shareUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -255,6 +306,74 @@ export default function BlogDetailPage() {
                 ) : (
                   <div className="article-body">{renderPlainBlocks(rawContent)}</div>
                 )}
+
+                <div className="share-box" aria-label="Share this article">
+                  <div className="share-box-label">Share this article:</div>
+                  <div className="share-buttons">
+                    <a
+                      href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="share-btn share-btn-fb"
+                      aria-label="Share on Facebook"
+                      title="Share on Facebook"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H8v3h2.5v8h3z"/></svg>
+                      <span>Facebook</span>
+                    </a>
+                    <a
+                      href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="share-btn share-btn-li"
+                      aria-label="Share on LinkedIn"
+                      title="Share on LinkedIn"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.94 8.5H3.56V19.5h3.38V8.5zM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92zM20.44 13.02c0-3.03-1.62-4.44-3.78-4.44-1.74 0-2.52.96-2.96 1.63V8.5h-3.37c.04.95 0 11 0 11h3.37v-6.14c0-.33.02-.66.12-.9.26-.66.86-1.34 1.87-1.34 1.32 0 1.85 1.01 1.85 2.49V19.5h3.4l-.5-6.48z"/></svg>
+                      <span>LinkedIn</span>
+                    </a>
+                    <a
+                      href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="share-btn share-btn-x"
+                      aria-label="Share on X"
+                      title="Share on X"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                      <span>X</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/?text=${encodedTitle}%20${encodedUrl}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="share-btn share-btn-wa"
+                      aria-label="Share on WhatsApp"
+                      title="Share on WhatsApp"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.94 9.94 0 0 0-8.46 15.17L2 22l4.97-1.53A9.95 9.95 0 1 0 12.04 2zm5.8 14.08c-.24.68-1.4 1.3-1.94 1.38-.5.08-1.14.11-1.84-.11-.43-.14-.98-.32-1.69-.62-2.97-1.28-4.9-4.29-5.05-4.49-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.6-.37.8-.37h.57c.18 0 .43-.07.67.51.25.6.85 2.07.92 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.08.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.07.12.07.7-.17 1.38z"/></svg>
+                      <span>WhatsApp</span>
+                    </a>
+                    <a
+                      href={`mailto:?subject=${encodedTitle}&body=${encodeURIComponent(`Check out this article from Kanova Life Safety & Training:\n${shareUrl}`)}`}
+                      className="share-btn share-btn-email"
+                      aria-label="Share via Email"
+                      title="Share via Email"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                      <span>Email</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      className={`share-btn share-btn-copy${copied ? ' is-copied' : ''}`}
+                      aria-label="Copy article link"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                      <span>{copied ? 'Link Copied!' : 'Copy Link'}</span>
+                    </button>
+                  </div>
+                </div>
 
                 <div className="author-box" style={{ background: '#f8fafc', border: '1px solid var(--border)', borderRadius: '12px', marginTop: '48px', padding: '24px' }}>
                   <h4 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '8px' }}>About Kanova Life Instructors</h4>
