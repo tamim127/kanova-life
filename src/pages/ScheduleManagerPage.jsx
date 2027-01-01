@@ -65,7 +65,8 @@ function downloadExcelCsv(filename, headers, rows) {
     headers.map(escapeCell).join(','),
     ...rows.map(row => row.map(escapeCell).join(','))
   ];
-  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const eol = [13, 10].map((c) => String.fromCharCode(c)).join('');
+  const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvLines.join(eol)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

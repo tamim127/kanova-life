@@ -290,6 +290,8 @@ class WixClient {
       imageUrl: (course.imageUrl || '').trim(),
       description: (course.description || '').trim(),
       duration: (course.duration || '').trim(),
+      onlineHours: (course.onlineHours || '').trim(),
+      inPersonHours: (course.inPersonHours || '').trim(),
       format: (course.format || '').trim(),
       certification: (course.certification || '').trim(),
       prerequisites: (course.prerequisites || '').trim(),
@@ -1431,6 +1433,7 @@ class WixClient {
           const cHeadingItem = bySection('heading_certifications')[0] || null;
           const quickLinks = bySection('quick_link');
           const certifications = bySection('certification');
+          const socialLinks = bySection('social_link');
           const copyrightItem = bySection('copyright')[0] || null;
 
           return {
@@ -1451,6 +1454,7 @@ class WixClient {
             certificationsHeadingId: cHeadingItem ? cHeadingItem.id : null,
             certificationsHeading: cHeadingItem ? (cHeadingItem.title || 'Certifications') : 'Certifications',
             certifications,
+            socialLinks: socialLinks.length ? socialLinks : this.getDefaultFooterContent().socialLinks,
             copyrightId: copyrightItem ? copyrightItem.id : null,
             copyright: copyrightItem ? (copyrightItem.title || copyrightItem.description || '') : ''
           };
@@ -1491,6 +1495,12 @@ class WixClient {
         { id: 'cert-2', title: 'Emergency First Aid (Basic First Aid)', linkUrl: '/course-detail?course=basic-first-aid-cpr-aed-level-c-blended', order: 2 },
         { id: 'cert-3', title: 'CPR/AED Level C', linkUrl: '/course-detail?course=cpr-aed-level-c-blended', order: 3 },
         { id: 'cert-4', title: 'Basic Life Support (BLS)', linkUrl: '/course-detail?course=basic-life-support-cpr-hcp', order: 4 }
+      ],
+      socialLinks: [
+        { id: 'soc-fb', title: 'Facebook', linkUrl: 'https://www.facebook.com/people/Kanova-LF/61597876706777/', order: 1 },
+        { id: 'soc-ig', title: 'Instagram', linkUrl: 'https://www.instagram.com/kanovalife_ca', order: 2 },
+        { id: 'soc-li', title: 'LinkedIn', linkUrl: 'https://www.linkedin.com/', order: 3 },
+        { id: 'soc-go', title: 'Google', linkUrl: 'https://www.google.com/search?q=Kanova+Life+Safety+%26+Training', order: 4 }
       ],
       copyright: '© 2026 Kanova Life Safety & Training. Canadian Red Cross Training Partner.'
     };

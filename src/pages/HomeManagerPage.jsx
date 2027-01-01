@@ -204,6 +204,8 @@ export default function HomeManagerPage() {
   const [footerCertsHeading, setFooterCertsHeading] = useState('Certifications');
   const [footerCerts, setFooterCerts] = useState([]);
   const [newCert, setNewCert] = useState({ title: '', linkUrl: '/courses', order: 5 });
+  const [footerSocials, setFooterSocials] = useState([]);
+  const [newSocial, setNewSocial] = useState({ title: '', linkUrl: 'https://', order: 5 });
   const [footerCopyrightId, setFooterCopyrightId] = useState(null);
   const [footerCopyright, setFooterCopyright] = useState('');
 
@@ -378,6 +380,12 @@ export default function HomeManagerPage() {
         : defaultFt.certifications;
       setFooterCerts(rawCerts);
       setNewCert((prev) => ({ ...prev, order: rawCerts.length + 1 }));
+
+      const rawSocials = Array.isArray(ftData.socialLinks) && ftData.socialLinks.length
+        ? ftData.socialLinks
+        : (defaultFt.socialLinks || []);
+      setFooterSocials(rawSocials);
+      setNewSocial((prev) => ({ ...prev, order: rawSocials.length + 1 }));
 
       setFooterCopyrightId(ftData.copyrightId || null);
       setFooterCopyright(ftData.copyright || defaultFt.copyright);
@@ -710,6 +718,7 @@ export default function HomeManagerPage() {
     setFooterCertsHeadingId(ftData.certificationsHeadingId || null);
     setFooterCertsHeading(ftData.certificationsHeading || 'Certifications');
     setFooterCerts(Array.isArray(ftData.certifications) ? ftData.certifications : []);
+    setFooterSocials(Array.isArray(ftData.socialLinks) ? ftData.socialLinks : []);
     setFooterCopyrightId(ftData.copyrightId || null);
     if (ftData.copyright !== undefined) setFooterCopyright(ftData.copyright || '');
   };
@@ -1432,6 +1441,36 @@ export default function HomeManagerPage() {
                               />
                             </div>
                           </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                            <div>
+                              <label className="form-label">Online Hours (Training Hours Breakdown)</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                placeholder="e.g. 2 hours or 0 hours (In-Person Only)"
+                                value={course.onlineHours || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], onlineHours: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label className="form-label">In-Class Hours (Training Hours Breakdown)</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                placeholder="e.g. 3 hours (In-Class)"
+                                value={course.inPersonHours || ''}
+                                onChange={(e) => {
+                                  const next = [...coursesList];
+                                  next[idx] = { ...next[idx], inPersonHours: e.target.value };
+                                  setCoursesList(next);
+                                }}
+                              />
+                            </div>
+                          </div>
                           <div>
                             <label className="form-label">Description</label>
                             <textarea
@@ -1934,6 +1973,73 @@ export default function HomeManagerPage() {
                         onChange={(e) => setFooterLocations({ ...footerLocations, description: e.target.value })}
                       />
                     </div>
+                  </div>
+                </div>
+
+                {/* 9B-2. Social Media Links */}
+                <div style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '10px', background: '#f8fafc', marginBottom: '16px', display: 'grid', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong>Social Media Icons (Facebook, Instagram, LinkedIn, Google)</strong>
+                  </div>
+                  <div style={{ display: 'grid', gap: '10px' }}>
+                    {footerSocials.map((item, idx) => (
+                      <div key={item.id || idx} className="manager-grid-footer-link" style={{ padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: '#fff' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Platform (e.g. Facebook)"
+                          value={item.title || ''}
+                          onChange={(e) => {
+                            const updated = [...footerSocials];
+                            updated[idx] = { ...updated[idx], title: e.target.value };
+                            setFooterSocials(updated);
+                          }}
+                        />
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="https://..."
+                          value={item.linkUrl || ''}
+                          onChange={(e) => {
+                            const updated = [...footerSocials];
+                            updated[idx] = { ...updated[idx], linkUrl: e.target.value };
+                            setFooterSocials(updated);
+                          }}
+                        />
+                        <input
+                          type="number"
+                          className="form-input"
+                          placeholder="Order"
+                          value={item.order ?? idx + 1}
+                          onChange={(e) => {
+                            const updated = [...footerSocials];
+                            updated[idx] = { ...updated[idx], order: Number(e.target.value) };
+                            setFooterSocials(updated);
+                          }}
+                        />
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={savingKey === `ft-link-${item.id || item.title}`}
+                            onClick={() => handleSaveFooterLink('social_link', item)}
+                          >
+                            {savingKey === `ft-link-${item.id || item.title}` ? '...' : 'Save'}
+                          </button>
+                          {!String(item.id || '').startsWith('soc-') && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              disabled={savingKey === `ft-del-${item.id}`}
+                              onClick={() => handleDeleteFooterLink(item)}
+                              style={{ color: '#dc2626' }}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
